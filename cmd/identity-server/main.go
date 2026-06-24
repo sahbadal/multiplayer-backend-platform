@@ -77,7 +77,18 @@ func main() {
 
 	authHandler := identity.NewAuthHandler(otpSvc, waSvc, tokenSvc, accountSvc)
 
-	router := identity.NewRouter(cfg, authHandler, tokenSvc, store)
+	// OAuth
+	googleProvider := identity.NewGoogleProvider(
+		cfg.GoogleClientID,
+		cfg.GoogleClientSecret,
+		cfg.GoogleRedirectURL,
+	)
+
+	oauthSvc := identity.NewOAuthService(cfg, userRepo, tokenSvc)
+	oauthHandler := identity.NewOAuthHandler(googleProvider, oauthSvc)
+	metaQuestHandler := identity.NewMetaQuestHandler(oauthSvc)
+
+	router := identity.NewRouter(cfg, authHandler, oauthHandler, metaQuestHandler, tokenSvc, store)
 
 	// 8. Background Jobs for cleaning Tokens
 	jobCtx, cancelJobs := context.WithCancel(context.Background())

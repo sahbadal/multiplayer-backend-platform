@@ -48,6 +48,17 @@ type Config struct {
 	OTPMaxAttempts     int
 	OTPLockoutDuration time.Duration
 
+	// OAuth
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURL  string
+
+	// Meta Quest
+	MetaAppID      string
+	MetaAppSecret  string
+	DevMode        bool
+	MetaAPITimeout time.Duration
+
 	// WebAuthn
 	WebAuthnLoginTimeout time.Duration
 	WebAuthnRegTimeout   time.Duration
@@ -106,6 +117,17 @@ func Load() (*Config, error) {
 		OTPExpiry:          getEnvDuration("OTP_EXPIRY", 10*time.Minute),
 		OTPMaxAttempts:     getEnvIntStd("OTP_MAX_ATTEMPTS", 5),
 		OTPLockoutDuration: getEnvDuration("OTP_LOCKOUT_DURATION", 600*time.Second),
+
+		// OAuth
+		GoogleClientID:     getEnv("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret: getEnv("GOOGLE_CLIENT_SECRET", ""),
+		GoogleRedirectURL:  getEnv("GOOGLE_REDIRECT_URL", ""),
+
+		// Meta Quest
+		MetaAppID:      getEnv("META_APP_ID", ""),
+		MetaAppSecret:  getEnv("META_APP_SECRET", ""),
+		DevMode:        getEnvBool("DEV_MODE", true),
+		MetaAPITimeout: getEnvDuration("META_API_TIMEOUT", 10*time.Second),
 
 		// WebAuthn
 		WebAuthnLoginTimeout: getEnvDuration("WEBAUTHN_LOGIN_TIMEOUT", 2*time.Minute),
@@ -183,6 +205,16 @@ func getEnvIntStd(key string, fallback int) int {
 	if val, ok := os.LookupEnv(key); ok {
 		if i, err := strconv.Atoi(val); err == nil {
 			return i
+		}
+	}
+	return fallback
+}
+
+func getEnvBool(key string, fallback bool) bool {
+	if val, ok := os.LookupEnv(key); ok {
+		b, err := strconv.ParseBool(val)
+		if err == nil {
+			return b
 		}
 	}
 	return fallback

@@ -12,10 +12,12 @@ require (
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/joho/godotenv v1.5.1
 	github.com/valkey-io/valkey-go v1.0.76
+	golang.org/x/oauth2 v0.36.0
 )
 
 require (
 	aidanwoods.dev/go-result v0.3.1 // indirect
+	cloud.google.com/go/compute/metadata v0.3.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.2 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.13 // indirect
 	github.com/go-playground/locales v0.14.1 // indirect

@@ -11,7 +11,7 @@ import (
 	customMiddleware "github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 )
 
-func NewRouter(cfg *config.Config, authHandler *AuthHandler, tokenSvc *TokenService, store cache.SessionStore) http.Handler {
+func NewRouter(cfg *config.Config, authHandler *AuthHandler, oauthHandler *OAuthHandler, metaQuestHandler *MetaQuestHandler, tokenSvc *TokenService, store cache.SessionStore) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.Recoverer)
@@ -60,6 +60,15 @@ func NewRouter(cfg *config.Config, authHandler *AuthHandler, tokenSvc *TokenServ
 			// Prevents abuse of the refresh endpoint which could lead to excessive token generation and database writes.
 			r.With(customMiddleware.RateLimiter(store, cfg.RefreshLimit, cfg.RefreshWindow, emailExtractor)).
 				Post("/refresh", authHandler.RefreshToken)
+
+			// OAuth Routes — IP based rate limit
+			ipExtractor := func(r *http.Request) string {
+				return r.RemoteAddr
+			}
+
+			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, ipExtractor)).Get("/oauth/google/login", oauthHandler.Login)
+			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, ipExtractor)).Get("/oauth/google/callback", oauthHandler.Callback)
+			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, ipExtractor)).Post("/oauth/meta/quest", metaQuestHandler.Login)
 
 			// Protected Routes
 			r.Group(func(r chi.Router) {
