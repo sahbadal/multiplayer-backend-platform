@@ -101,3 +101,9 @@ tasks:
     cmds:
     - task: psql-clear
     - task: valkey-clear
+
+  # Server Start
+  run:
+    desc: "Run identity server"
+    cmds:
+    - go run cmd/identity-server/main.go

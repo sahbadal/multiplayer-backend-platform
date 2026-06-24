@@ -12,6 +12,7 @@ type User struct {
 	LastName  string     `json:"lastName" db:"last_name"`
 	DOB       *time.Time `json:"dob" db:"dob"`
 	CreatedAt time.Time  `json:"createdAt" db:"created_at"`
+	DeletedAt *time.Time `json:"-" db:"deleted_at"`
 }
 
 // Credential (WebAuthn)

@@ -54,6 +54,14 @@ func (s *WebAuthnService) BeginLogin(ctx context.Context, email string) (*protoc
 		return nil, ErrUserNotFound
 	}
 
+	// Account deletion pending — logging in reactivates it
+	if user.DeletedAt != nil {
+		if err := s.repo.CancelAccountDeletion(ctx, user.ID); err != nil {
+			return nil, fmt.Errorf("reactivate account: %w", err)
+		}
+		user.DeletedAt = nil
+	}
+
 	dbCreds, _ := s.repo.GetCredentialsByUserID(ctx, user.ID)
 
 	// Map DB credentials to the webauthn library format

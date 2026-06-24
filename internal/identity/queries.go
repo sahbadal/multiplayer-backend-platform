@@ -9,12 +9,12 @@ const (
 
 	// -- name: GetUserByEmail :one
 	getUserByEmailQuery = `
-		SELECT id, email, first_name, last_name, dob, created_at 
+		SELECT id, email, first_name, last_name, dob, created_at, deleted_at 
 		FROM users WHERE email = $1`
 
 	// -- name: GetUserByID :one
 	getUserByIDQuery = `
-		SELECT id, email, first_name, last_name, dob, created_at 
+		SELECT id, email, first_name, last_name, dob, created_at, deleted_at
 		FROM users WHERE id = $1`
 
 	// -- name: CreateCredential :one
@@ -67,4 +67,17 @@ const (
 	cleanupExpiredTokensQuery = `
         DELETE FROM refresh_tokens 
         WHERE revoked = true OR expires_at < NOW()`
+
+	// account deletion queries
+	// -- name: RequestAccountDeletion :exec
+	requestAccountDeletionQuery = `
+		UPDATE users SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`
+
+	// -- name: CancelAccountDeletion :exec
+	cancelAccountDeletionQuery = `
+		UPDATE users SET deleted_at = NULL WHERE id = $1`
+
+	// -- name: HardDeleteExpiredUsers :exec
+	hardDeleteExpiredUsersQuery = `
+		DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW() - INTERVAL '30 days'`
 )

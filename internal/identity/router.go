@@ -68,8 +68,9 @@ func NewRouter(cfg *config.Config, authHandler *AuthHandler, tokenSvc *TokenServ
 				r.Post("/webauthn/register", authHandler.WebAuthnRegister)
 
 				// Logout routes — access token required (This is why in protected routes group)
-				r.Post("/logout", authHandler.Logout)        // current device
-				r.Post("/logout-all", authHandler.LogoutAll) // all devices
+				r.Post("/logout", authHandler.Logout)           // current device
+				r.Post("/logout-all", authHandler.LogoutAll)    // all devices
+				r.Delete("/account", authHandler.DeleteAccount) // request account deletion
 			})
 		})
 

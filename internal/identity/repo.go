@@ -29,6 +29,9 @@ type UserRepository interface {
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
 	RevokeAllUserTokens(ctx context.Context, userID string) error
 	CleanupExpiredTokens(ctx context.Context) error
+	RequestAccountDeletion(ctx context.Context, userID string) error
+	CancelAccountDeletion(ctx context.Context, userID string) error
+	HardDeleteExpiredUsers(ctx context.Context) (int64, error)
 
 	// ExecTx runs multiple operations in a single atomic transaction.
 	// If fn returns an error, the transaction is rolled back automatically.
@@ -221,4 +224,37 @@ func (r *postgresUserRepository) CleanupExpiredTokens(ctx context.Context) error
 	}
 	slog.Info("cleaned up tokens", "deleted", result.RowsAffected())
 	return nil
+}
+
+// RequestAccountDeletion marks the account for deletion (soft delete)
+func (r *postgresUserRepository) RequestAccountDeletion(ctx context.Context, userID string) error {
+	result, err := r.exec(ctx, requestAccountDeletionQuery, userID)
+	if err != nil {
+		return fmt.Errorf("request account deletion: %w", err)
+	}
+	if result.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// CancelAccountDeletion reverses a pending deletion if user logs back in within grace period
+func (r *postgresUserRepository) CancelAccountDeletion(ctx context.Context, userID string) error {
+	result, err := r.exec(ctx, cancelAccountDeletionQuery, userID)
+	if err != nil {
+		return fmt.Errorf("cancel account deletion: %w", err)
+	}
+	if result.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// HardDeleteExpiredUsers permanently removes users past their grace period (run as a cron job)
+func (r *postgresUserRepository) HardDeleteExpiredUsers(ctx context.Context) (int64, error) {
+	result, err := r.exec(ctx, hardDeleteExpiredUsersQuery)
+	if err != nil {
+		return 0, fmt.Errorf("hard delete expired users: %w", err)
+	}
+	return result.RowsAffected(), nil
 }

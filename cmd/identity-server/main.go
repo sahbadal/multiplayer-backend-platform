@@ -18,40 +18,40 @@ import (
 )
 
 func main() {
-	// 0. Init Logger
+	// 1. Init Logger
 	logger, cleanup := applogger.SetupLogger("identity-server")
 	defer cleanup()
 	slog.SetDefault(logger)
 
-	// 1. Config
+	// 2. Config
 	cfg, err := config.Load()
 	if err != nil {
 		logger.Error("config load failed", "err", err)
 		os.Exit(1)
 	}
 
-	//1.5 Startup Context for all initializations
+	// 3. Startup Context for all initializations
 	startupCtx, cancelStartup := context.WithTimeout(context.Background(), cfg.StartupTimeout)
 	defer cancelStartup()
 
-	// 2. Database
+	// 4. Database
 	dbPool, err := database.NewPostgres(startupCtx, cfg)
 	if err != nil {
 		logger.Error("postgres init failed", "err", err)
 		os.Exit(1)
 	}
 
-	// 3. Cache
+	// 5. Cache
 	valkeyClient, err := database.NewValkey(startupCtx, cfg)
 	if err != nil {
 		logger.Error("valkey init failed", "err", err)
 		os.Exit(1)
 	}
 
-	// 3.5 Cache Store
+	// 6. Cache Store
 	store := cache.NewValkeyStore(valkeyClient)
 
-	// 4. Layers Wiring
+	// 7. Layers Wiring
 	userRepo := identity.NewUserRepository(dbPool)
 
 	mailer := email.NewResendMailer(
@@ -61,6 +61,7 @@ func main() {
 	)
 
 	otpSvc := identity.NewOTPService(cfg, userRepo, store, mailer)
+	accountSvc := identity.NewAccountService(userRepo)
 
 	tokenSvc, err := identity.NewTokenService(cfg, userRepo)
 	if err != nil {
@@ -74,11 +75,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	authHandler := identity.NewAuthHandler(otpSvc, waSvc, tokenSvc)
+	authHandler := identity.NewAuthHandler(otpSvc, waSvc, tokenSvc, accountSvc)
 
 	router := identity.NewRouter(cfg, authHandler, tokenSvc, store)
 
-	// 4.5 Background Jobs for cleaning Tokens
+	// 8. Background Jobs for cleaning Tokens
 	jobCtx, cancelJobs := context.WithCancel(context.Background())
 	defer cancelJobs() // Server stop = Job stop
 
@@ -123,7 +124,50 @@ func main() {
 
 	}()
 
-	// 5. Server
+	// 9. Background Jobs for Cleanup Account
+	go func() {
+		runAccountCleanup := func() {
+			acquired, _ := valkeyClient.Do(jobCtx,
+				valkeyClient.B().Set().
+					Key("lock:account_cleanup").
+					Value("1").
+					Nx().
+					ExSeconds(60).
+					Build(),
+			).AsBool()
+
+			if !acquired {
+				logger.Info("account cleanup skipped — another instance running")
+				return
+			}
+
+			n, err := userRepo.HardDeleteExpiredUsers(jobCtx)
+			if err != nil {
+				logger.Error("account cleanup failed", "err", err)
+				return
+			}
+			if n > 0 {
+				logger.Info("hard deleted expired accounts", "count", n)
+			}
+		}
+
+		runAccountCleanup()
+
+		ticker := time.NewTicker(cfg.AccountCleanupInterval)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ticker.C:
+				runAccountCleanup()
+			case <-jobCtx.Done():
+				logger.Info("account cleanup job stopped")
+				return
+			}
+		}
+	}()
+
+	// 10. Server
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      router,
@@ -132,7 +176,7 @@ func main() {
 		IdleTimeout:  cfg.HTTPIdleTimeout,
 	}
 
-	// 6. Graceful Shutdown
+	// 11. Graceful Shutdown
 	go func() {
 		logger.Info("server starting", "port", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

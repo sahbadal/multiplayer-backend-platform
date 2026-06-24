@@ -28,8 +28,9 @@ type Config struct {
 	DBMaxConnIdle time.Duration
 
 	// Cache
-	ValkeyAddr           string
-	TokenCleanupInterval time.Duration
+	ValkeyAddr             string
+	TokenCleanupInterval   time.Duration
+	AccountCleanupInterval time.Duration
 
 	// Email API Config
 	ResendKey  string
@@ -86,8 +87,9 @@ func Load() (*Config, error) {
 		DBMaxConnIdle: getEnvDuration("DB_MAX_CONN_IDLE", 15*time.Minute),
 
 		// Cache
-		ValkeyAddr:           getEnv("VALKEY_ADDR", ""),
-		TokenCleanupInterval: getEnvDuration("TOKEN_CLEANUP_INTERVAL", 24*time.Hour),
+		ValkeyAddr:             getEnv("VALKEY_ADDR", ""),
+		TokenCleanupInterval:   getEnvDuration("TOKEN_CLEANUP_INTERVAL", 24*time.Hour),
+		AccountCleanupInterval: getEnvDuration("ACCOUNT_CLEANUP_INTERVAL", 24*time.Hour),
 
 		// Email API Config
 		ResendKey:  getEnv("RESEND_API_KEY", ""),

@@ -14,10 +14,16 @@ type AuthHandler struct {
 	otp *OTPService
 	wa  *WebAuthnService
 	tk  *TokenService
+	ac  *AccountService
 }
 
-func NewAuthHandler(otp *OTPService, wa *WebAuthnService, tk *TokenService) *AuthHandler {
-	return &AuthHandler{otp: otp, wa: wa, tk: tk}
+func NewAuthHandler(otp *OTPService, wa *WebAuthnService, tk *TokenService, ac *AccountService) *AuthHandler {
+	return &AuthHandler{
+		otp: otp,
+		wa:  wa,
+		tk:  tk,
+		ac:  ac,
+	}
 }
 
 // POST /auth/register-init
@@ -231,4 +237,20 @@ func (h *AuthHandler) LogoutAll(w http.ResponseWriter, r *http.Request) {
 	}
 
 	utils.WriteJSON(w, http.StatusOK, nil, "Logged out from all devices")
+}
+
+// POST /auth/account (DELETE)
+func (h *AuthHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+	userID, err := middleware.GetUserID(r.Context())
+	if err != nil {
+		utils.WriteError(w, http.StatusUnauthorized, err, "Unauthorized")
+		return
+	}
+
+	if err := h.ac.RequestDeletion(r.Context(), userID); err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, err, "Failed to delete account")
+		return
+	}
+
+	utils.WriteJSON(w, http.StatusOK, nil, "Account scheduled for deletion in 30 days")
 }
