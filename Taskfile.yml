@@ -102,6 +102,11 @@ tasks:
     - task: psql-clear
     - task: valkey-clear
 
+  test:
+    desc: "Run test locally"
+    cmds:
+    - go test -v  -p 1 ./...
+
   # Server Start
   run:
     desc: "Run identity server"
