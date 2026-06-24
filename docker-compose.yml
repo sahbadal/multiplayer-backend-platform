@@ -1,0 +1,39 @@
+services:
+  # 1. Primary Database
+  postgres:
+    image: postgres:17.4-alpine
+    container_name: app_postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password8541
+      POSTGRES_DB: app_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - backend
+
+
+  # 2. Valkey
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    container_name: app_valkey
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey_data:/data
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  valkey_data:
+     

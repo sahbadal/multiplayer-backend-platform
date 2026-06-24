@@ -1,0 +1,103 @@
+version: "3"
+
+tasks:
+  # Database and Cache Management
+  up:
+    desc: "Start the database and cache containers"
+    cmds:
+    - docker compose up -d
+
+  down:
+    desc: "Stop and remove containers"
+    cmds:
+    - docker compose down
+
+  down-v:
+    desc: "Stop and remove containers with volumes"
+    cmds:
+    - docker compose down -v
+
+  # logs
+  logs:
+    desc: "View logs for all containers"
+    cmds:
+    - docker compose logs -f
+
+  # PostgreSQL Management
+  psql:
+    desc: "Access the PostgreSQL database shell"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db
+
+  psql-list:
+    desc: "Get all records from a specific table (e.g., users)"
+    summary: "Modify 'users' to your actual table name"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db -c "SELECT * FROM users;"
+
+  psql-tokens:
+    desc: "Check all refresh tokens and their status"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db -c "SELECT id, user_id, left(token_hash, 16) as token_short, revoked, expires_at, created_at FROM refresh_tokens ORDER BY created_at DESC;"
+
+  psql-clean-tokens:
+    desc: "Delete expired and revoked refresh tokens"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db -c "DELETE FROM refresh_tokens WHERE revoked = true OR expires_at < NOW();"
+
+  psql-db-size:
+    desc: "Check database size"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db -c "SELECT pg_size_pretty(pg_database_size('app_db'));"
+
+  psql-table-sizes:
+    desc: "Check size of all tables"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db -c "SELECT relname AS table, pg_size_pretty(pg_total_relation_size(relid)) AS size FROM pg_catalog.pg_statio_user_tables ORDER BY pg_total_relation_size(relid) DESC;"
+
+  psql-active-connections:
+    desc: "Check active database connections"
+    cmds:
+    - docker exec -it app_postgres psql -U postgres -d app_db -c "SELECT pid, usename, application_name, state, query FROM pg_stat_activity WHERE datname = 'app_db';"
+
+  psql-clear:
+    desc: "Truncate all tables in the PostgreSQL database"
+    cmds:
+    # This generates TRUNCATE commands for all public tables and executes them
+    - |
+      docker exec -it app_postgres psql -U postgres -d app_db -c \
+      "DO \$\$ DECLARE r RECORD; BEGIN FOR r IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public') LOOP EXECUTE 'TRUNCATE TABLE ' || quote_ident(r.tablename) || ' CASCADE'; END LOOP; END \$\$;"
+
+  # Valkey Management
+  valkey:
+    desc: "Access the Valkey CLI"
+    cmds:
+    - docker exec -it app_valkey valkey-cli
+
+  valkey-list:
+    desc: "Get all keys and values from Valkey"
+    cmds:
+    # This lists all keys. Warning: use 'SCAN' in production, but 'KEYS *' is fine for dev.
+    - docker exec -it app_valkey valkey-cli KEYS "*"
+
+  valkey-info:
+    desc: "Check valkey server info and memory usage"
+    cmds:
+    - docker exec -it app_valkey valkey-cli INFO
+
+  valkey-count:
+    desc: "Count total keys in valkey"
+    cmds:
+    - docker exec -it app_valkey valkey-cli DBSIZE
+
+  valkey-clear:
+    desc: "Remove all keys from Valkey"
+    cmds:
+    - docker exec -it app_valkey valkey-cli FLUSHALL
+
+  # Combined Tasks
+  clear-all:
+    desc: "Clear both Postgres and Valkey"
+    cmds:
+    - task: psql-clear
+    - task: valkey-clear

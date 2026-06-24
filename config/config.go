@@ -1,0 +1,187 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct {
+
+	// Server Settings
+	Port             string
+	AllowedOrigins   []string
+	HTTPReadTimeout  time.Duration
+	HTTPWriteTimeout time.Duration
+	HTTPIdleTimeout  time.Duration
+	StartupTimeout   time.Duration
+	ShutdownTimeout  time.Duration
+
+	// Database
+	DBUrl         string
+	DBMinConns    int32
+	DBMaxConns    int32
+	DBMaxConnIdle time.Duration
+
+	// Cache
+	ValkeyAddr           string
+	TokenCleanupInterval time.Duration
+
+	// Email API Config
+	ResendKey  string
+	ResendURL  string
+	ResendFrom string
+
+	// PASETO / Token
+	AccessPasetoKey    string
+	RefreshPasetoKey   string
+	AccessTokenExpiry  time.Duration
+	RefreshTokenExpiry time.Duration
+
+	// OTP
+	OTPExpiry          time.Duration
+	OTPMaxAttempts     int
+	OTPLockoutDuration time.Duration
+
+	// WebAuthn
+	WebAuthnLoginTimeout time.Duration
+	WebAuthnRegTimeout   time.Duration
+
+	// Identity Rate Limits
+	RegisterInitLimit    int
+	RegisterInitWindow   time.Duration
+	RegisterVerifyLimit  int
+	RegisterVerifyWindow time.Duration
+	LoginChallengeLimit  int
+	LoginChallengeWindow time.Duration
+	LoginVerifyLimit     int
+	LoginVerifyWindow    time.Duration
+	RefreshLimit         int
+	RefreshWindow        time.Duration
+}
+
+func Load() (*Config, error) {
+
+	_ = godotenv.Load()
+
+	cfg := &Config{
+
+		// Server Settings
+		Port:             getEnv("PORT", ""),
+		AllowedOrigins:   getEnvSlice("ALLOWED_ORIGINS", nil),
+		HTTPReadTimeout:  getEnvDuration("HTTP_READ_TIMEOUT", 5*time.Second),
+		HTTPWriteTimeout: getEnvDuration("HTTP_WRITE_TIMEOUT", 10*time.Second),
+		HTTPIdleTimeout:  getEnvDuration("HTTP_IDLE_TIMEOUT", 15*time.Second),
+		StartupTimeout:   getEnvDuration("STARTUP_TIMEOUT", 10*time.Second),
+		ShutdownTimeout:  getEnvDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+
+		// Database
+		DBUrl:         getEnv("DB_URL", ""),
+		DBMinConns:    getEnvInt("DB_MIN_CONNS", 2),
+		DBMaxConns:    getEnvInt("DB_MAX_CONNS", 25),
+		DBMaxConnIdle: getEnvDuration("DB_MAX_CONN_IDLE", 15*time.Minute),
+
+		// Cache
+		ValkeyAddr:           getEnv("VALKEY_ADDR", ""),
+		TokenCleanupInterval: getEnvDuration("TOKEN_CLEANUP_INTERVAL", 24*time.Hour),
+
+		// Email API Config
+		ResendKey:  getEnv("RESEND_API_KEY", ""),
+		ResendURL:  getEnv("RESEND_URL", ""),
+		ResendFrom: getEnv("RESEND_FROM", ""),
+
+		// PASETO / Token
+		AccessPasetoKey:    getEnv("ACCESS_PASETO_KEY", ""),
+		RefreshPasetoKey:   getEnv("REFRESH_PASETO_KEY", ""),
+		AccessTokenExpiry:  getEnvDuration("ACCESS_TOKEN_EXPIRY", 7*24*time.Minute),
+		RefreshTokenExpiry: getEnvDuration("REFRESH_TOKEN_EXPIRY", 7*24*time.Hour),
+
+		// OTP
+		OTPExpiry:          getEnvDuration("OTP_EXPIRY", 10*time.Minute),
+		OTPMaxAttempts:     getEnvIntStd("OTP_MAX_ATTEMPTS", 5),
+		OTPLockoutDuration: getEnvDuration("OTP_LOCKOUT_DURATION", 600*time.Second),
+
+		// WebAuthn
+		WebAuthnLoginTimeout: getEnvDuration("WEBAUTHN_LOGIN_TIMEOUT", 2*time.Minute),
+		WebAuthnRegTimeout:   getEnvDuration("WEBAUTHN_REG_TIMEOUT", 5*time.Minute),
+
+		// Identity Rate Limits
+		RegisterInitLimit:    getEnvIntStd("REGISTER_INIT_LIMIT", 3),
+		RegisterInitWindow:   getEnvDuration("REGISTER_INIT_WINDOW", 5*time.Minute),
+		RegisterVerifyLimit:  getEnvIntStd("REGISTER_VERIFY_LIMIT", 5),
+		RegisterVerifyWindow: getEnvDuration("REGISTER_VERIFY_WINDOW", 2*time.Minute),
+		LoginChallengeLimit:  getEnvIntStd("LOGIN_CHALLENGE_LIMIT", 5),
+		LoginChallengeWindow: getEnvDuration("LOGIN_CHALLENGE_WINDOW", 2*time.Minute),
+		LoginVerifyLimit:     getEnvIntStd("LOGIN_VERIFY_LIMIT", 10),
+		LoginVerifyWindow:    getEnvDuration("LOGIN_VERIFY_WINDOW", time.Minute),
+		RefreshLimit:         getEnvIntStd("REFRESH_LIMIT", 10),
+		RefreshWindow:        getEnvDuration("REFRESH_WINDOW", time.Minute),
+	}
+
+	if cfg.DBUrl == "" {
+		return nil, fmt.Errorf("DB_URL is required")
+	}
+	if cfg.ValkeyAddr == "" {
+		return nil, fmt.Errorf("VALKEY_ADDR is required")
+	}
+
+	if len(cfg.AccessPasetoKey) != 64 {
+		return nil, fmt.Errorf("ACCESS_PASETO_KEY must be a 64-character hex string (32 bytes)")
+	}
+
+	if len(cfg.RefreshPasetoKey) != 64 {
+		return nil, fmt.Errorf("REFRESH_PASETO_KEY must be a 64-character hex string (32 bytes)")
+	}
+
+	if cfg.ResendKey == "" {
+		return nil, fmt.Errorf("RESEND_API_KEY is required")
+	}
+
+	return cfg, nil
+}
+
+// Helper Functions
+func getEnv(key, fallback string) string {
+	if value, exists := os.LookupEnv(key); exists {
+		return value
+	}
+	return fallback
+}
+
+func getEnvInt(key string, fallback int32) int32 {
+	if val, ok := os.LookupEnv(key); ok {
+		if i, err := strconv.Atoi(val); err == nil {
+			return int32(i)
+		}
+	}
+	return fallback
+}
+
+func getEnvSlice(key string, fallback []string) []string {
+	if val, ok := os.LookupEnv(key); ok {
+		return strings.Split(val, ",")
+	}
+	return fallback
+}
+
+func getEnvDuration(key string, fallback time.Duration) time.Duration {
+	if val, ok := os.LookupEnv(key); ok {
+		if d, err := time.ParseDuration(val); err == nil {
+			return d
+		}
+	}
+	return fallback
+}
+
+func getEnvIntStd(key string, fallback int) int {
+	if val, ok := os.LookupEnv(key); ok {
+		if i, err := strconv.Atoi(val); err == nil {
+			return i
+		}
+	}
+	return fallback
+}
