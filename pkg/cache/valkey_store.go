@@ -41,3 +41,19 @@ func (v *valkeySessionStore) Expire(ctx context.Context, key string, ttl time.Du
 	cmd := v.client.B().Expire().Key(key).Seconds(int64(ttl.Seconds())).Build()
 	return v.client.Do(ctx, cmd).Error()
 }
+
+func (v *valkeySessionStore) MGet(ctx context.Context, keys ...string) ([]string, error) {
+	cmd := v.client.B().Mget().Key(keys...).Build()
+	return v.client.Do(ctx, cmd).AsStrSlice()
+}
+
+func (v *valkeySessionStore) Publish(ctx context.Context, channel, message string) error {
+	cmd := v.client.B().Publish().Channel(channel).Message(message).Build()
+	return v.client.Do(ctx, cmd).Error()
+}
+
+func (v *valkeySessionStore) Subscribe(ctx context.Context, channel string, handler func(string)) error {
+	return v.client.Receive(ctx, v.client.B().Subscribe().Channel(channel).Build(), func(msg valkey.PubSubMessage) {
+		handler(msg.Message)
+	})
+}

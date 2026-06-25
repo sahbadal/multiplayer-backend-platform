@@ -1,0 +1,163 @@
+syntax = "proto3";
+package social;
+option go_package = "github.com/sahbadal/multiplayer-backend-platform/pb/social;social";
+
+// Message Type Enum 
+enum MessageType {
+  UNKNOWN = 0;
+
+  // Client → Server (Social & Party)
+  FRIEND_REQUEST  = 1;
+  FRIEND_ACCEPT   = 2;
+  FRIEND_DECLINE  = 3;
+  PARTY_INVITE    = 4;
+  PARTY_JOIN      = 5;
+  PARTY_LEAVE     = 6;
+  PARTY_DISBAND   = 7;
+  PARTY_DECLINE   = 8;
+
+  // Client → Server (New Lobby Features)
+  PARTY_CHAT      = 9;
+  DIRECT_CHAT     = 10;
+  MATCH_ACCEPT    = 11;
+  PING            = 12;
+
+  // Server → Client (Social & Party)
+  FRIEND_ONLINE            = 13;
+  FRIEND_OFFLINE           = 14;
+  FRIEND_REQUEST_RECEIVED  = 15;
+  FRIEND_ACCEPTED          = 16;
+  PARTY_INVITE_RECEIVED    = 17;
+  PARTY_JOINED             = 18;
+  PARTY_MEMBER_LEFT        = 19;
+  PARTY_DISBANDED          = 20;
+  PARTY_DECLINED           = 21;
+  PARTY_LEADER_CHANGED     = 22;
+
+  // Server → Client (New Lobby Features)
+  PARTY_CHAT_RECEIVED      = 23;
+  DIRECT_CHAT_RECEIVED     = 24;
+  MATCH_READY_CHECK        = 25;
+  PARTY_STATE_UPDATED      = 26;
+  PONG                     = 27;
+  ERROR                    = 28;
+}
+
+// Client → Server Envelope 
+message ClientMessage {
+  MessageType type = 1;
+  oneof payload {
+    FriendRequestPayload friend_request  = 2;
+    FriendAcceptPayload  friend_accept   = 3;
+    FriendDeclinePayload friend_decline  = 4;
+    PartyInvitePayload   party_invite    = 5;
+    PartyJoinPayload     party_join      = 6;
+    PartyLeavePayload    party_leave     = 7;
+    PartyDisbandPayload  party_disband   = 8;
+    PartyDeclinePayload  party_decline   = 9;
+
+    // New Payloads
+    PartyChatPayload     party_chat      = 10;
+    DirectChatPayload    direct_chat     = 11;
+    MatchAcceptPayload   match_accept    = 12;
+  }
+}
+
+// Server → Client Envelope
+message ServerMessage {
+  MessageType type = 1;
+  int64        ts   = 2;
+  oneof payload {
+    ErrorEvent                 error                 = 3;
+    FriendOnlineEvent          friend_online         = 4;
+    FriendOfflineEvent         friend_offline        = 5;
+    FriendRequestReceivedEvent friend_request_recv   = 6;
+    FriendAcceptedEvent        friend_accepted       = 7;
+    PartyInviteReceivedEvent   party_invite_recv     = 8;
+    PartyJoinedEvent           party_joined          = 9;
+    PartyMemberLeftEvent       party_member_left     = 10;
+    PartyDisbandedEvent        party_disbanded       = 11;
+    PartyDeclinedEvent         party_declined        = 12;
+    PartyLeaderChangedEvent    party_leader_changed  = 13;
+
+    // New Events
+    PartyChatReceivedEvent     party_chat_recv       = 14;
+    DirectChatReceivedEvent    direct_chat_recv      = 15;
+    MatchReadyCheckEvent       match_ready_check     = 16;
+    PartyStateUpdatedEvent     party_state_updated   = 17;
+  }
+}
+
+// Friend Payloads & Events 
+message FriendRequestPayload  { string to_user_id   = 1; }
+message FriendAcceptPayload   { string from_user_id = 1; }
+message FriendDeclinePayload  { string from_user_id = 1; }
+
+message FriendOnlineEvent          { string user_id     = 1; }
+message FriendOfflineEvent         { string user_id     = 1; }
+message FriendRequestReceivedEvent { string from_user_id = 1; }
+message FriendAcceptedEvent        { string by_user_id  = 1; }
+
+// Party Payloads & Events 
+message PartyInvitePayload  { string to_user_id = 1; }
+message PartyJoinPayload    { string party_id   = 1; }
+message PartyLeavePayload   { string party_id   = 1; }
+message PartyDisbandPayload { string party_id   = 1; }
+message PartyDeclinePayload { string party_id   = 1; }
+
+message PartyInviteReceivedEvent {
+  string party_id     = 1;
+  string from_user_id = 2;
+}
+message PartyJoinedEvent {
+  string          party_id = 1;
+  repeated string members  = 2;
+}
+message PartyMemberLeftEvent {
+  string party_id = 1;
+  string user_id  = 2;
+}
+message PartyDisbandedEvent       { string party_id     = 1; }
+message PartyDeclinedEvent        {
+  string party_id   = 1;
+  string by_user_id = 2;
+}
+message PartyLeaderChangedEvent {
+  string party_id      = 1;
+  string new_leader_id = 2;
+}
+
+// NEW: Chat Payloads & Events
+message PartyChatPayload {
+  string message = 1;
+}
+message DirectChatPayload {
+  string target_user_id = 1;
+  string message        = 2;
+}
+message PartyChatReceivedEvent {
+  string sender_id = 1;
+  string message   = 2;
+  int64  ts        = 3;
+}
+message DirectChatReceivedEvent {
+  string sender_id = 1;
+  string message   = 2;
+  int64  ts        = 3;
+}
+
+// Match Ready Check & Party State 
+message MatchAcceptPayload {
+  string match_token = 1;
+}
+message MatchReadyCheckEvent {
+  string match_token = 1;
+  int32  timeout_sec = 2;
+}
+message PartyStateUpdatedEvent {
+  string party_id       = 1;
+  string activity_state = 2; // "idle" | "searching" | "playing"
+}
+
+// System Events 
+message ErrorEvent { string message = 1; }

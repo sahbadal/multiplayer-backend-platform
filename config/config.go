@@ -15,6 +15,7 @@ type Config struct {
 	// Server Settings
 	Port             string
 	PortProfile      string
+	PortSocial       string
 	AllowedOrigins   []string
 	HTTPReadTimeout  time.Duration
 	HTTPWriteTimeout time.Duration
@@ -80,6 +81,19 @@ type Config struct {
 	// gRPC Rate Limiter
 	GRPCRateLimit  int
 	GRPCRateWindow time.Duration
+
+	// WebSocket settings
+	WSSendBufferSize int
+	WSWriteTimeout   time.Duration
+	WSPingInterval   time.Duration
+	WSPresenceTTL    time.Duration
+
+	// WebSocket Rate Limit
+	WSConnectRateLimit  int
+	WSConnectRateWindow time.Duration
+
+	// Flags
+	WSJSONMode bool
 }
 
 func Load() (*Config, error) {
@@ -91,6 +105,7 @@ func Load() (*Config, error) {
 		// Server Settings
 		Port:             getEnv("PORT", ""),
 		PortProfile:      getEnv("PORT_PROFILE", ""),
+		PortSocial:       getEnv("PORT_SOCIAL", ""),
 		AllowedOrigins:   getEnvSlice("ALLOWED_ORIGINS", nil),
 		HTTPReadTimeout:  getEnvDuration("HTTP_READ_TIMEOUT", 5*time.Second),
 		HTTPWriteTimeout: getEnvDuration("HTTP_WRITE_TIMEOUT", 10*time.Second),
@@ -156,6 +171,19 @@ func Load() (*Config, error) {
 		// gRPC Rate Limiter
 		GRPCRateLimit:  int(getEnvInt("GRPC_RATE_LIMIT", 10)),
 		GRPCRateWindow: getEnvDuration("GRPC_RATE_WINDOW", time.Minute),
+
+		// WebSocket settings
+		WSSendBufferSize: getEnvIntStd("WS_SEND_BUFFER_SIZE", 32),
+		WSWriteTimeout:   getEnvDuration("WS_WRITE_TIMEOUT", 10*time.Second),
+		WSPingInterval:   getEnvDuration("WS_PING_INTERVAL", 30*time.Second),
+		WSPresenceTTL:    getEnvDuration("WS_PRESENCE_TTL", 90*time.Second),
+
+		// WebSocket Rate Limit
+		WSConnectRateLimit:  getEnvIntStd("WS_CONNECT_RATE_LIMIT", 10),
+		WSConnectRateWindow: getEnvDuration("WS_CONNECT_RATE_WINDOW", time.Minute),
+
+		// Flags
+		WSJSONMode: getEnvBool("WS_JSON_MODE", false),
 	}
 
 	if cfg.DBUrl == "" {

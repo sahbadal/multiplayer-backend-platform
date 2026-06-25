@@ -107,3 +107,26 @@ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_prof_upd BEFORE UPDATE ON player_profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_stat_upd BEFORE UPDATE ON player_stats FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_frnd_upd BEFORE UPDATE ON friends FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Party system
+CREATE TABLE IF NOT EXISTS parties (
+    id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    leader_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status       VARCHAR(16) NOT NULL DEFAULT 'open', -- open | in_match | disbanded
+    max_size     INT NOT NULL DEFAULT 4,
+    created_at   TIMESTAMPTZ DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS party_members (
+    party_id     UUID NOT NULL REFERENCES parties(id) ON DELETE CASCADE,
+    user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    joined_at    TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (party_id, user_id)
+);
+
+CREATE INDEX idx_party_leader ON parties(leader_id);
+CREATE INDEX idx_party_members_user ON party_members(user_id);
+
+CREATE TRIGGER trg_party_upd BEFORE UPDATE ON parties
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();

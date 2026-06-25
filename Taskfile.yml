@@ -117,3 +117,8 @@ tasks:
     desc: "Run Profile server"
     cmds:
     - go run cmd/profile-server/main.go
+
+  run-social:
+    desc: "Run Social server"
+    cmds:
+    - go run cmd/social-server/main.go

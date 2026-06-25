@@ -1,0 +1,99 @@
+package social
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/jackc/pgx/v5/pgxpool"
+	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
+	"github.com/valkey-io/valkey-go"
+)
+
+type App struct {
+	HTTP   *http.Server
+	hub    *Hub
+	pubsub *PubSubService
+	db     *pgxpool.Pool
+	valkey valkey.Client
+}
+
+func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*App, error) {
+
+	// store setup
+	baseStore := cache.NewValkeyStore(valkeyClient)
+	wsStore, ok := baseStore.(WSStore)
+	if !ok {
+		return nil, fmt.Errorf("valkey store does not implement WSStore")
+	}
+
+	// Wire layers
+	hub := NewHub(cfg.WSJSONMode)
+	repo := NewWSRepository(db)
+	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
+	pubsub := NewPubSubService(wsStore, hub)
+
+	authSvc, err := NewAuthService(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("auth service: %w", err)
+	}
+
+	socialSvc := NewSocialHandler(hub, pubsub, presence, repo, baseStore)
+	party := NewPartyHandler(hub, pubsub, repo)
+	router := NewRouter(socialSvc, party, presence)
+	handler := NewWSHandler(hub, router, presence, pubsub, repo, cfg)
+
+	// Routes
+	r := chi.NewRouter()
+
+	r.Use(chimiddleware.RequestID)
+	r.Use(middleware.RequestLogger)
+
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   cfg.AllowedOrigins,
+		AllowedMethods:   []string{"GET", "OPTIONS"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type"},
+		AllowCredentials: true,
+	}))
+
+	// health check
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"ok","service":"ws-server"}`))
+	})
+
+	r.With(
+		middleware.WSConnectRateLimiter(baseStore, cfg.WSConnectRateLimit, cfg.WSConnectRateWindow),
+		middleware.RequireAuth(authSvc),
+	).Get("/ws", handler.ServeHTTP)
+
+	return &App{
+		hub:    hub,
+		pubsub: pubsub,
+		db:     db,
+		valkey: valkeyClient,
+		HTTP: &http.Server{
+			Addr:         ":" + cfg.PortSocial,
+			Handler:      r,
+			ReadTimeout:  cfg.HTTPReadTimeout,
+			WriteTimeout: cfg.HTTPWriteTimeout,
+			IdleTimeout:  cfg.HTTPIdleTimeout,
+		},
+	}, nil
+}
+
+func (a *App) Start(ctx context.Context) {
+	go a.pubsub.Subscribe(ctx)
+}
+
+func (a *App) Shutdown(ctx context.Context) {
+	a.hub.Shutdown(ctx)
+	a.HTTP.Shutdown(ctx)
+	a.valkey.Close()
+	a.db.Close()
+}
