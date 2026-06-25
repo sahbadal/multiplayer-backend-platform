@@ -112,3 +112,8 @@ tasks:
     desc: "Run identity server"
     cmds:
     - go run cmd/identity-server/main.go
+
+  run-pro:
+    desc: "Run Profile server"
+    cmds:
+    - go run cmd/profile-server/main.go

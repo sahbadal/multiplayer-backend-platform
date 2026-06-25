@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package profile;
+
+// Go package option for generated code
+option go_package = "github.com/sahbadal/multiplayer-backend-platform/pb/profile;profile";
+
+
+// Main player profile data
+message PlayerProfile {
+  string user_id     = 1;
+  string username    = 2;
+  string avatar_data = 3;
+
+  int32  level       = 4;
+  int64  xp          = 5;
+  int64  coins       = 6;
+  int32  gems        = 7;
+  int32  reputation  = 8;
+
+  int64  last_login_at = 9;
+  int64  created_at    = 10;
+  int64  updated_at    = 11;
+
+  string first_name = 12;
+  string last_name  = 13;
+}
+
+message PlayerStats {
+  int32  quests_done    = 1;
+  double distance_km    = 2;
+  int32  parties_joined = 3;
+  int32  places_visited = 4;
+  int64  playtime_mins  = 5;
+  string last_location  = 6;
+  int64  updated_at     = 7;
+}
+
+message InventoryItem {
+  string id          = 1;
+  string item_id     = 2;
+  string item_type   = 3;
+  string metadata    = 4;
+  int32  quantity    = 5;
+  bool   is_equipped = 6;
+}
+
+enum FriendStatus {
+  PENDING  = 0;
+  ACCEPTED = 1;
+  BLOCKED  = 2;
+}
+
+message Friend {
+  string friend_id = 1;
+  string username  = 2;
+  FriendStatus status = 3;
+}
+
+// Initial data package sent on login
+message InitStateResponse {
+  PlayerProfile profile = 1;
+  PlayerStats   stats   = 2;
+  repeated InventoryItem inventory = 3;
+  repeated Friend friends = 4;
+}
+
+// MetaService defines the RPC methods for retrieving player meta information
+service MetaService {
+    rpc GetInitState (GetInitStateRequest) returns (InitStateResponse);
+}
+
+message GetInitStateRequest {
+    string user_id = 1; 
+}

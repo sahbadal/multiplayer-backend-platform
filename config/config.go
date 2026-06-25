@@ -14,6 +14,7 @@ type Config struct {
 
 	// Server Settings
 	Port             string
+	PortProfile      string
 	AllowedOrigins   []string
 	HTTPReadTimeout  time.Duration
 	HTTPWriteTimeout time.Duration
@@ -42,6 +43,7 @@ type Config struct {
 	RefreshPasetoKey   string
 	AccessTokenExpiry  time.Duration
 	RefreshTokenExpiry time.Duration
+	ProfileCacheTTL    time.Duration
 
 	// OTP
 	OTPExpiry          time.Duration
@@ -74,6 +76,10 @@ type Config struct {
 	LoginVerifyWindow    time.Duration
 	RefreshLimit         int
 	RefreshWindow        time.Duration
+
+	// gRPC Rate Limiter
+	GRPCRateLimit  int
+	GRPCRateWindow time.Duration
 }
 
 func Load() (*Config, error) {
@@ -84,6 +90,7 @@ func Load() (*Config, error) {
 
 		// Server Settings
 		Port:             getEnv("PORT", ""),
+		PortProfile:      getEnv("PORT_PROFILE", ""),
 		AllowedOrigins:   getEnvSlice("ALLOWED_ORIGINS", nil),
 		HTTPReadTimeout:  getEnvDuration("HTTP_READ_TIMEOUT", 5*time.Second),
 		HTTPWriteTimeout: getEnvDuration("HTTP_WRITE_TIMEOUT", 10*time.Second),
@@ -112,6 +119,7 @@ func Load() (*Config, error) {
 		RefreshPasetoKey:   getEnv("REFRESH_PASETO_KEY", ""),
 		AccessTokenExpiry:  getEnvDuration("ACCESS_TOKEN_EXPIRY", 7*24*time.Minute),
 		RefreshTokenExpiry: getEnvDuration("REFRESH_TOKEN_EXPIRY", 7*24*time.Hour),
+		ProfileCacheTTL:    getEnvDuration("PROFILE_CACHE_TTL", 30*time.Minute),
 
 		// OTP
 		OTPExpiry:          getEnvDuration("OTP_EXPIRY", 10*time.Minute),
@@ -144,6 +152,10 @@ func Load() (*Config, error) {
 		LoginVerifyWindow:    getEnvDuration("LOGIN_VERIFY_WINDOW", time.Minute),
 		RefreshLimit:         getEnvIntStd("REFRESH_LIMIT", 10),
 		RefreshWindow:        getEnvDuration("REFRESH_WINDOW", time.Minute),
+
+		// gRPC Rate Limiter
+		GRPCRateLimit:  int(getEnvInt("GRPC_RATE_LIMIT", 10)),
+		GRPCRateWindow: getEnvDuration("GRPC_RATE_WINDOW", time.Minute),
 	}
 
 	if cfg.DBUrl == "" {

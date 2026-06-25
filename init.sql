@@ -40,3 +40,70 @@ CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users(deleted_at) WHERE delet
 CREATE INDEX idx_credentials_user_id ON credentials(user_id);
 CREATE INDEX idx_rt_user_id    ON refresh_tokens(user_id);
 CREATE INDEX idx_rt_token_hash ON refresh_tokens(token_hash) WHERE revoked = false;
+
+
+-- Table: player_profiles
+CREATE TABLE IF NOT EXISTS player_profiles (
+    user_id      UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    username     VARCHAR(32) UNIQUE NOT NULL,
+    avatar_data  JSONB DEFAULT '{}',    -- Flexible: Stores clothes, hair, etc.
+    level        INT NOT NULL DEFAULT 1,
+    xp           BIGINT NOT NULL DEFAULT 0,
+    coins        BIGINT NOT NULL DEFAULT 500, 
+    gems         INT NOT NULL DEFAULT 0,
+    reputation   INT NOT NULL DEFAULT 100,   
+    last_login_at TIMESTAMPTZ,
+    created_at   TIMESTAMPTZ DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Table: player_stats
+CREATE TABLE IF NOT EXISTS player_stats (
+    user_id         UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    quests_done     INT NOT NULL DEFAULT 0,
+    distance_km     FLOAT NOT NULL DEFAULT 0.0,
+    parties_joined  INT NOT NULL DEFAULT 0,
+    places_visited  INT NOT NULL DEFAULT 1,
+    playtime_mins   BIGINT NOT NULL DEFAULT 0,
+    last_location   JSONB DEFAULT '{"x":0, "y":0, "z":0}', -- Respawn position
+    updated_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Table: inventory_items
+CREATE TABLE IF NOT EXISTS inventory_items (
+    id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id      VARCHAR(128) NOT NULL, 
+    item_type    VARCHAR(64) NOT NULL,  -- 'car', 'clothing', 'prop', 'house'
+    metadata     JSONB DEFAULT '{}',    -- Stores color, durability, etc.
+    quantity     INT NOT NULL DEFAULT 1,
+    is_equipped  BOOLEAN NOT NULL DEFAULT FALSE,
+    acquired_at  TIMESTAMPTZ DEFAULT NOW(),
+
+    UNIQUE (user_id, item_id)
+);
+
+-- Table: friends 
+CREATE TABLE IF NOT EXISTS friends (
+    user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status       VARCHAR(16) NOT NULL DEFAULT 'pending', -- pending | accepted | blocked
+    created_at   TIMESTAMPTZ DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ DEFAULT NOW(),
+
+    PRIMARY KEY (user_id, friend_id),
+    CHECK (user_id <> friend_id)
+);
+
+-- Indexes for performance
+CREATE INDEX IF NOT EXISTS idx_inventory_type ON inventory_items(user_id, item_type);
+CREATE INDEX IF NOT EXISTS idx_friends_status ON friends(user_id, status);
+CREATE INDEX idx_friends_user ON friends(user_id);
+
+-- Auto-update updated_at helper
+CREATE OR REPLACE FUNCTION set_updated_at() RETURNS TRIGGER AS $$
+BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_prof_upd BEFORE UPDATE ON player_profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_stat_upd BEFORE UPDATE ON player_stats FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_frnd_upd BEFORE UPDATE ON friends FOR EACH ROW EXECUTE FUNCTION set_updated_at();
