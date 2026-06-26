@@ -19,105 +19,105 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MetaService_GetInitState_FullMethodName = "/profile.MetaService/GetInitState"
+	ProfileService_GetInitState_FullMethodName = "/profile.ProfileService/GetInitState"
 )
 
-// MetaServiceClient is the client API for MetaService service.
+// ProfileServiceClient is the client API for ProfileService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// MetaService defines the RPC methods for retrieving player meta information
-type MetaServiceClient interface {
+// ProfileService defines the RPC methods for retrieving player meta information
+type ProfileServiceClient interface {
 	GetInitState(ctx context.Context, in *GetInitStateRequest, opts ...grpc.CallOption) (*InitStateResponse, error)
 }
 
-type metaServiceClient struct {
+type profileServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewMetaServiceClient(cc grpc.ClientConnInterface) MetaServiceClient {
-	return &metaServiceClient{cc}
+func NewProfileServiceClient(cc grpc.ClientConnInterface) ProfileServiceClient {
+	return &profileServiceClient{cc}
 }
 
-func (c *metaServiceClient) GetInitState(ctx context.Context, in *GetInitStateRequest, opts ...grpc.CallOption) (*InitStateResponse, error) {
+func (c *profileServiceClient) GetInitState(ctx context.Context, in *GetInitStateRequest, opts ...grpc.CallOption) (*InitStateResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InitStateResponse)
-	err := c.cc.Invoke(ctx, MetaService_GetInitState_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ProfileService_GetInitState_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// MetaServiceServer is the server API for MetaService service.
-// All implementations must embed UnimplementedMetaServiceServer
+// ProfileServiceServer is the server API for ProfileService service.
+// All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
 //
-// MetaService defines the RPC methods for retrieving player meta information
-type MetaServiceServer interface {
+// ProfileService defines the RPC methods for retrieving player meta information
+type ProfileServiceServer interface {
 	GetInitState(context.Context, *GetInitStateRequest) (*InitStateResponse, error)
-	mustEmbedUnimplementedMetaServiceServer()
+	mustEmbedUnimplementedProfileServiceServer()
 }
 
-// UnimplementedMetaServiceServer must be embedded to have
+// UnimplementedProfileServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedMetaServiceServer struct{}
+type UnimplementedProfileServiceServer struct{}
 
-func (UnimplementedMetaServiceServer) GetInitState(context.Context, *GetInitStateRequest) (*InitStateResponse, error) {
+func (UnimplementedProfileServiceServer) GetInitState(context.Context, *GetInitStateRequest) (*InitStateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetInitState not implemented")
 }
-func (UnimplementedMetaServiceServer) mustEmbedUnimplementedMetaServiceServer() {}
-func (UnimplementedMetaServiceServer) testEmbeddedByValue()                     {}
+func (UnimplementedProfileServiceServer) mustEmbedUnimplementedProfileServiceServer() {}
+func (UnimplementedProfileServiceServer) testEmbeddedByValue()                        {}
 
-// UnsafeMetaServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to MetaServiceServer will
+// UnsafeProfileServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ProfileServiceServer will
 // result in compilation errors.
-type UnsafeMetaServiceServer interface {
-	mustEmbedUnimplementedMetaServiceServer()
+type UnsafeProfileServiceServer interface {
+	mustEmbedUnimplementedProfileServiceServer()
 }
 
-func RegisterMetaServiceServer(s grpc.ServiceRegistrar, srv MetaServiceServer) {
-	// If the following call panics, it indicates UnimplementedMetaServiceServer was
+func RegisterProfileServiceServer(s grpc.ServiceRegistrar, srv ProfileServiceServer) {
+	// If the following call panics, it indicates UnimplementedProfileServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&MetaService_ServiceDesc, srv)
+	s.RegisterService(&ProfileService_ServiceDesc, srv)
 }
 
-func _MetaService_GetInitState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ProfileService_GetInitState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetInitStateRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MetaServiceServer).GetInitState(ctx, in)
+		return srv.(ProfileServiceServer).GetInitState(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MetaService_GetInitState_FullMethodName,
+		FullMethod: ProfileService_GetInitState_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MetaServiceServer).GetInitState(ctx, req.(*GetInitStateRequest))
+		return srv.(ProfileServiceServer).GetInitState(ctx, req.(*GetInitStateRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// MetaService_ServiceDesc is the grpc.ServiceDesc for MetaService service.
+// ProfileService_ServiceDesc is the grpc.ServiceDesc for ProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var MetaService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "profile.MetaService",
-	HandlerType: (*MetaServiceServer)(nil),
+var ProfileService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "profile.ProfileService",
+	HandlerType: (*ProfileServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "GetInitState",
-			Handler:    _MetaService_GetInitState_Handler,
+			Handler:    _ProfileService_GetInitState_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

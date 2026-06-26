@@ -9,28 +9,28 @@ import (
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 )
 
-// Interface definition for MetaService
-type MetaManager interface {
+// Interface definition for ProfileService
+type ProfileManager interface {
 	LoadInitState(ctx context.Context, userID string) (*InitStateResponse, error)
 	InvalidateCache(ctx context.Context, userID string) error
 	VerifyToken(tokenString string) (string, error)
 }
 
 // Concrete struct
-type MetaService struct {
+type ProfileService struct {
 	repo       PlayerRepository
 	cache      cache.SessionStore
 	profileTTL time.Duration
 	accessKey  paseto.V4SymmetricKey
 }
 
-func NewMetaService(
+func NewProfileService(
 	repo PlayerRepository,
 	store cache.SessionStore,
 	profileTTL time.Duration,
 	accessKey paseto.V4SymmetricKey,
-) *MetaService {
-	return &MetaService{
+) *ProfileService {
+	return &ProfileService{
 		repo:       repo,
 		cache:      store,
 		profileTTL: profileTTL,
@@ -39,10 +39,10 @@ func NewMetaService(
 }
 
 // Compile time check
-var _ MetaManager = (*MetaService)(nil)
+var _ ProfileManager = (*ProfileService)(nil)
 
 // verifyToken validates the provided PASETO token and extracts the user ID claim
-func (s *MetaService) VerifyToken(tokenString string) (string, error) {
+func (s *ProfileService) VerifyToken(tokenString string) (string, error) {
 	parser := paseto.NewParser()
 	parser.AddRule(paseto.NotExpired())
 

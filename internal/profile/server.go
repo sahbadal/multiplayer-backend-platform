@@ -11,11 +11,11 @@ import (
 
 // GRPCServer implements pb.MetaServiceServer
 type GRPCServer struct {
-	pb.UnimplementedMetaServiceServer
-	svc MetaManager
+	pb.UnimplementedProfileServiceServer
+	svc ProfileManager
 }
 
-func NewGRPCServer(svc MetaManager) *GRPCServer {
+func NewGRPCServer(svc ProfileManager) *GRPCServer {
 	return &GRPCServer{svc: svc}
 }
 

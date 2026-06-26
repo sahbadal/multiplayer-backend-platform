@@ -61,9 +61,9 @@ func main() {
 	}
 
 	// 7. Wire service layers
-	metaRepo := profile.NewPlayerRepository(dbPool)
-	metaSvc := profile.NewMetaService(metaRepo, store, cfg.ProfileCacheTTL, accessKey)
-	grpcServerImpl := profile.NewGRPCServer(metaSvc)
+	profileRepo := profile.NewPlayerRepository(dbPool)
+	profileSvc := profile.NewProfileService(profileRepo, store, cfg.ProfileCacheTTL, accessKey)
+	grpcServerImpl := profile.NewGRPCServer(profileSvc)
 
 	// 8. TCP listener
 	lis, err := net.Listen("tcp", ":"+cfg.PortProfile)
@@ -78,15 +78,15 @@ func main() {
 			middleware.GRPCRecovery(),
 			middleware.GRPCLogger(),
 			middleware.GRPCRateLimiter(store, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
-			middleware.GRPCAuthInterceptor(metaSvc),
+			middleware.GRPCAuthInterceptor(profileSvc),
 		),
 	)
-	pb.RegisterMetaServiceServer(s, grpcServerImpl)
+	pb.RegisterProfileServiceServer(s, grpcServerImpl)
 	reflection.Register(s) // enable grpcurl / Evans in dev
 
 	// 10. Start serving
 	go func() {
-		logger.Info("meta gRPC server starting", "port", cfg.PortProfile)
+		logger.Info("profile gRPC server starting", "port", cfg.PortProfile)
 		if err := s.Serve(lis); err != nil && err != grpc.ErrServerStopped {
 			logger.Error("gRPC server failed", "err", err)
 			os.Exit(1)
@@ -98,7 +98,7 @@ func main() {
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
 
-	logger.Info("shutting down meta-server...")
+	logger.Info("shutting down profile-server...")
 
 	// 12. Graceful shutdown — drain in-flight RPCs
 	_, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
@@ -109,5 +109,5 @@ func main() {
 	// 13. Close infra connections
 	valkeyClient.Close()
 	dbPool.Close()
-	logger.Info("meta-server stopped")
+	logger.Info("profile-server stopped")
 }

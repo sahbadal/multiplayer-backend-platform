@@ -10,7 +10,7 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func (s *MetaService) LoadInitState(ctx context.Context, userID string) (*InitStateResponse, error) {
+func (s *ProfileService) LoadInitState(ctx context.Context, userID string) (*InitStateResponse, error) {
 
 	// Cache check
 	cached, err := s.getFromCache(ctx, userID)
@@ -106,7 +106,7 @@ func (s *MetaService) LoadInitState(ctx context.Context, userID string) (*InitSt
 
 // Cache helpers
 // Cache key generator
-func (s *MetaService) getFromCache(ctx context.Context, userID string) (*InitStateResponse, error) {
+func (s *ProfileService) getFromCache(ctx context.Context, userID string) (*InitStateResponse, error) {
 	res, err := s.cache.Get(ctx, profileCacheKey(userID))
 	if err != nil {
 		return nil, err
@@ -119,7 +119,7 @@ func (s *MetaService) getFromCache(ctx context.Context, userID string) (*InitSta
 }
 
 // Cache store (non-blocking, best effort) — called after successful data fetch
-func (s *MetaService) storeInCache(ctx context.Context, userID string, payload *InitStateResponse) error {
+func (s *ProfileService) storeInCache(ctx context.Context, userID string, payload *InitStateResponse) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("marshal payload: %w", err)
@@ -128,6 +128,6 @@ func (s *MetaService) storeInCache(ctx context.Context, userID string, payload *
 }
 
 // Cache invalidation (called on profile update)
-func (s *MetaService) InvalidateCache(ctx context.Context, userID string) error {
+func (s *ProfileService) InvalidateCache(ctx context.Context, userID string) error {
 	return s.cache.Delete(ctx, profileCacheKey(userID)) // ← SessionStore
 }

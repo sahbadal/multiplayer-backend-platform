@@ -65,8 +65,8 @@ message InitStateResponse {
   repeated Friend friends = 4;
 }
 
-// MetaService defines the RPC methods for retrieving player meta information
-service MetaService {
+// ProfileService defines the RPC methods for retrieving player meta information
+service ProfileService {
     rpc GetInitState (GetInitStateRequest) returns (InitStateResponse);
 }
 

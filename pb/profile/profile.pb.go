@@ -619,8 +619,8 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\fFriendStatus\x12\v\n" +
 	"\aPENDING\x10\x00\x12\f\n" +
 	"\bACCEPTED\x10\x01\x12\v\n" +
-	"\aBLOCKED\x10\x022W\n" +
-	"\vMetaService\x12H\n" +
+	"\aBLOCKED\x10\x022Z\n" +
+	"\x0eProfileService\x12H\n" +
 	"\fGetInitState\x12\x1c.profile.GetInitStateRequest\x1a\x1a.profile.InitStateResponseBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
 
 var (
@@ -652,8 +652,8 @@ var file_proto_profile_proto_depIdxs = []int32{
 	2, // 2: profile.InitStateResponse.stats:type_name -> profile.PlayerStats
 	3, // 3: profile.InitStateResponse.inventory:type_name -> profile.InventoryItem
 	4, // 4: profile.InitStateResponse.friends:type_name -> profile.Friend
-	6, // 5: profile.MetaService.GetInitState:input_type -> profile.GetInitStateRequest
-	5, // 6: profile.MetaService.GetInitState:output_type -> profile.InitStateResponse
+	6, // 5: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
+	5, // 6: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
 	6, // [6:7] is the sub-list for method output_type
 	5, // [5:6] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name

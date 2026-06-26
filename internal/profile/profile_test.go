@@ -13,7 +13,7 @@ import (
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
 )
 
-func newTestService(t *testing.T) (*MetaService, PlayerRepository) {
+func newTestService(t *testing.T) (*ProfileService, PlayerRepository) {
 	t.Helper()
 
 	cfg := &config.Config{
@@ -58,13 +58,13 @@ func newTestService(t *testing.T) (*MetaService, PlayerRepository) {
 	}
 
 	repo := NewPlayerRepository(dbPool)
-	svc := NewMetaService(repo, cache.NewValkeyStore(vk), cfg.ProfileCacheTTL, accessKey)
+	svc := NewProfileService(repo, cache.NewValkeyStore(vk), cfg.ProfileCacheTTL, accessKey)
 	return svc, repo
 }
 
 // player_profiles has a FK on users.id, so a real user row is required before any meta operation.
 // in production the identity server handles this — here we insert directly.
-func createTestUser(t *testing.T, svc *MetaService) string {
+func createTestUser(t *testing.T, svc *ProfileService) string {
 	t.Helper()
 	userID := uuid.New().String()
 	pgRepo := svc.repo.(*postgresPlayerRepository)
