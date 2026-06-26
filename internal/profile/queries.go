@@ -46,20 +46,14 @@ const (
 
 	// -- name: GetFriendsWithUsername :many
 	getFriendsQuery = `
-        SELECT f.friend_id, pp.username, f.status
-        FROM friends f
-        JOIN player_profiles pp ON pp.user_id = f.friend_id
-        WHERE f.user_id = $1
-        AND f.status IN ('accepted', 'pending')
-
-        UNION
-
-        SELECT f.user_id AS friend_id, pp.username, f.status
-        FROM friends f
-        JOIN player_profiles pp ON pp.user_id = f.user_id
-        WHERE f.friend_id = $1
-        AND f.status = 'accepted'
-
-        ORDER BY status, username
-        LIMIT $2 OFFSET $3`
+    SELECT 
+        f.friend_id, 
+        pp.username, 
+        f.status
+    FROM friends f
+    JOIN player_profiles pp ON pp.user_id = f.friend_id
+    WHERE f.user_id = $1
+    AND f.status IN ('accepted', 'pending')
+    ORDER BY f.status, pp.username
+    LIMIT $2 OFFSET $3`
 )
