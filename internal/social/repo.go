@@ -2,7 +2,9 @@ package social
 
 import (
 	"context"
+	"errors"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -118,6 +120,10 @@ func (r *postgresWSRepository) GetPartyMembers(ctx context.Context, partyID stri
 func (r *postgresWSRepository) GetUserCurrentParty(ctx context.Context, userID string) (string, error) {
 	var partyID string
 	err := r.db.QueryRow(ctx, getUserCurrentParty, userID).Scan(&partyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+
 	if err != nil {
 		return "", nil
 	}
