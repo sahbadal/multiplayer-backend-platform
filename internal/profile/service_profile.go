@@ -18,38 +18,30 @@ func (s *MetaService) LoadInitState(ctx context.Context, userID string) (*InitSt
 		return cached, nil
 	}
 
-	// Data fetching (with parallelism)
+	profile, err := s.repo.GetPlayerProfile(ctx, userID)
+	if errors.Is(err, ErrProfileNotFound) {
+		suffix := userID
+		if len(userID) >= 6 {
+			suffix = userID[:6]
+		}
+		username := "Player_" + suffix
+
+		if err := s.repo.CreatePlayerProfile(ctx, userID, username); err != nil {
+			return nil, fmt.Errorf("create player profile: %w", err)
+		}
+		profile, err = s.repo.GetPlayerProfile(ctx, userID)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get player profile: %w", err)
+	}
+
 	var (
-		profile   *ProfileData
 		stats     *PlayerStats
 		inventory []InventoryItem
 		friends   []FriendInfo
 	)
 
-	// errgroup handles parallel tasks and prevents leaks
 	g, gCtx := errgroup.WithContext(ctx)
-
-	// Task 1: Profile Get/Create
-	g.Go(func() error {
-		var err error
-		profile, err = s.repo.GetPlayerProfile(gCtx, userID)
-		if errors.Is(err, ErrProfileNotFound) {
-
-			// Bound checker
-			suffix := userID
-			if len(userID) >= 6 {
-				suffix = userID[:6]
-			}
-			username := "Player_" + suffix
-
-			if err = s.repo.CreatePlayerProfile(gCtx, userID, username); err != nil {
-				return err
-			}
-			profile, err = s.repo.GetPlayerProfile(gCtx, userID)
-
-		}
-		return err
-	})
 
 	// Task 2: Stats Get/Create
 	g.Go(func() error {
