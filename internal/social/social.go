@@ -129,6 +129,9 @@ func (s *SocialHandler) HandlePartyChat(ctx context.Context, client *Client, raw
 
 	// 3. Broadcast to everyone in the party across all instances
 	for _, uid := range members {
+		if uid == client.UserID {
+			continue
+		}
 		if !s.hub.SendToUser(ctx, uid, event) {
 			if err := s.pubsub.PublishToUser(ctx, uid, event); err != nil {
 				slog.ErrorContext(ctx, "failed to pubsub party message", "target", uid, "err", err)
