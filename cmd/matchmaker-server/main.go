@@ -1,0 +1,131 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"aidanwoods.dev/go-paseto"
+	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/internal/matchmaker"
+	pb "github.com/sahbadal/multiplayer-backend-platform/pb/matchmaker"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
+	applogger "github.com/sahbadal/multiplayer-backend-platform/pkg/logger"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+)
+
+func main() {
+	// 1. Logger
+	logger, cleanup := applogger.SetupLogger("matchmaker-server")
+	defer cleanup()
+	slog.SetDefault(logger)
+
+	// 2. Config
+	cfg, err := config.Load()
+	if err != nil {
+		logger.Error("config load failed", "err", err)
+		os.Exit(1)
+	}
+
+	startupCtx, cancelStartup := context.WithTimeout(context.Background(), cfg.StartupTimeout)
+	defer cancelStartup()
+
+	// 3. Valkey only — matchmaker has no need for Postgres, it's pure queue logic
+	valkeyClient, err := database.NewValkey(startupCtx, cfg)
+	if err != nil {
+		logger.Error("valkey init failed", "err", err)
+		os.Exit(1)
+	}
+
+	baseStore := cache.NewValkeyStore(valkeyClient)
+	matchStore, ok := baseStore.(matchmaker.MatchStore)
+	if !ok {
+		logger.Error("valkey store does not implement MatchStore")
+		os.Exit(1)
+	}
+
+	// 4. Provisioner — config-driven so local testing and real Edgegap
+	// don't require code changes, just a different env value.
+	s2sKey, err := paseto.V4SymmetricKeyFromHex(cfg.S2SPasetoKey)
+	if err != nil {
+		logger.Error("invalid s2s paseto key", "err", err)
+		os.Exit(1)
+	}
+
+	var provisioner matchmaker.GameServerProvisioner
+	if cfg.MatchmakerProvider == "local" {
+		logger.Warn("using LOCAL provisioner — no real game server will be started")
+		provisioner = matchmaker.NewLocalProvisioner(s2sKey, cfg.S2STokenTTL)
+	} else {
+		provisioner = matchmaker.NewEdgegapProvisioner(
+			cfg.EdgegapAPIKey,
+			cfg.EdgegapAppName,
+			cfg.EdgegapVersionName,
+			s2sKey,
+			cfg.S2STokenTTL,
+		)
+	}
+
+	// 5. Wire service layer
+	matchSvc := matchmaker.NewMatchmakingService(matchStore, cfg, provisioner)
+	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc)
+
+	// 6. TCP listener
+	lis, err := net.Listen("tcp", ":"+cfg.PortMatchmaker)
+	if err != nil {
+		logger.Error("failed to listen", "err", err)
+		os.Exit(1)
+	}
+
+	// 7. gRPC server with interceptor chain
+	s := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(
+			middleware.GRPCRecovery(),
+			middleware.GRPCLogger(),
+			middleware.GRPCRateLimiter(baseStore, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
+		),
+	)
+	pb.RegisterMatchmakerServiceServer(s, grpcServerImpl)
+	reflection.Register(s)
+
+	// 8. Match-loop goroutines — one per configured game mode
+	jobCtx, cancelJobs := context.WithCancel(context.Background())
+	defer cancelJobs()
+
+	for _, mode := range cfg.MatchmakerModes {
+		go matchSvc.RunMatchLoop(jobCtx, mode)
+	}
+
+	// 9. Start serving
+	go func() {
+		logger.Info("matchmaker gRPC server starting", "port", cfg.PortMatchmaker)
+		if err := s.Serve(lis); err != nil && err != grpc.ErrServerStopped {
+			logger.Error("gRPC server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
+	// 10. Block until SIGINT / SIGTERM
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	<-quit
+
+	logger.Info("shutting down matchmaker-server...")
+
+	cancelJobs()
+
+	_, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+	defer cancel()
+	s.GracefulStop()
+	logger.Info("gRPC connections drained")
+
+	valkeyClient.Close()
+	logger.Info("matchmaker-server stopped")
+}

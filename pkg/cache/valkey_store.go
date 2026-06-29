@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/valkey-io/valkey-go"
@@ -56,4 +57,37 @@ func (v *valkeySessionStore) Subscribe(ctx context.Context, channel string, hand
 	return v.client.Receive(ctx, v.client.B().Subscribe().Channel(channel).Build(), func(msg valkey.PubSubMessage) {
 		handler(msg.Message)
 	})
+}
+
+func (v *valkeySessionStore) ZAdd(ctx context.Context, key string, score float64, member string) error {
+	cmd := v.client.B().Zadd().Key(key).ScoreMember().ScoreMember(score, member).Build()
+	return v.client.Do(ctx, cmd).Error()
+}
+
+func (v *valkeySessionStore) ZRem(ctx context.Context, key string, members ...string) error {
+	cmd := v.client.B().Zrem().Key(key).Member(members...).Build()
+	return v.client.Do(ctx, cmd).Error()
+}
+
+func (v *valkeySessionStore) ZCard(ctx context.Context, key string) (int64, error) {
+	cmd := v.client.B().Zcard().Key(key).Build()
+	return v.client.Do(ctx, cmd).AsInt64()
+}
+
+func (v *valkeySessionStore) ZRangeWithScores(ctx context.Context, key string) ([]valkey.ZScore, error) {
+	cmd := v.client.B().Zrange().Key(key).Min("-inf").Max("+inf").Byscore().Withscores().Build()
+	return v.client.Do(ctx, cmd).AsZScores()
+}
+
+func (v *valkeySessionStore) ZExists(ctx context.Context, key string, member string) (bool, error) {
+	cmd := v.client.B().Zscore().Key(key).Member(member).Build()
+	result := v.client.Do(ctx, cmd)
+	_, err := result.AsFloat64()
+	if err != nil {
+		if strings.Contains(err.Error(), "nil") {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
 }

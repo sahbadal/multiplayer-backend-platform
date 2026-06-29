@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package matchmaker;
+
+option go_package = "github.com/sahbadal/multiplayer-backend-platform/pb/matchmaker;matchmaker";
+
+service MatchmakerService {
+  rpc JoinQueue (JoinQueueRequest) returns (JoinQueueResponse);
+  rpc LeaveQueue (LeaveQueueRequest) returns (LeaveQueueResponse);
+  rpc LeaveAllQueues (LeaveAllQueuesRequest) returns (LeaveAllQueuesResponse);
+}
+
+message JoinQueueRequest {
+  string user_id      = 1;
+  string mode         = 2;
+  double skill_rating = 3;
+}
+
+message JoinQueueResponse {
+  bool   already_queued = 1;
+  int64  queue_size      = 2;
+}
+
+message LeaveQueueRequest {
+  string user_id = 1;
+  string mode    = 2;
+}
+
+message LeaveQueueResponse {
+  bool removed = 1;
+}
+
+message LeaveAllQueuesRequest {
+  string user_id = 1;
+}
+
+message LeaveAllQueuesResponse {
+  int32 queues_left = 1;
+}

@@ -122,3 +122,8 @@ tasks:
     desc: "Run Social server"
     cmds:
     - go run cmd/social-server/main.go
+
+  run-match:
+    desc: "Run Matchmaker server"
+    cmds:
+    - go run cmd/matchmaker-server/main.go

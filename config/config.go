@@ -16,6 +16,7 @@ type Config struct {
 	Port             string
 	PortProfile      string
 	PortSocial       string
+	PortMatchmaker   string
 	AllowedOrigins   []string
 	HTTPReadTimeout  time.Duration
 	HTTPWriteTimeout time.Duration
@@ -93,7 +94,19 @@ type Config struct {
 	WSConnectRateWindow time.Duration
 
 	// Flags
-	WSJSONMode bool
+	WSJSONMode         bool
+	MatchmakerProvider string
+
+	// Matchmaker
+	MatchmakerModes    []string
+	MatchCheckInterval time.Duration
+	PlayersPerMatch    int
+	MaxSkillDiff       int
+	EdgegapAPIKey      string
+	EdgegapAppName     string
+	EdgegapVersionName string
+	S2SPasetoKey       string
+	S2STokenTTL        time.Duration
 }
 
 func Load() (*Config, error) {
@@ -106,6 +119,7 @@ func Load() (*Config, error) {
 		Port:             getEnv("PORT", ""),
 		PortProfile:      getEnv("PORT_PROFILE", ""),
 		PortSocial:       getEnv("PORT_SOCIAL", ""),
+		PortMatchmaker:   getEnv("PORT_MATCHMAKER", ""),
 		AllowedOrigins:   getEnvSlice("ALLOWED_ORIGINS", nil),
 		HTTPReadTimeout:  getEnvDuration("HTTP_READ_TIMEOUT", 5*time.Second),
 		HTTPWriteTimeout: getEnvDuration("HTTP_WRITE_TIMEOUT", 10*time.Second),
@@ -183,7 +197,19 @@ func Load() (*Config, error) {
 		WSConnectRateWindow: getEnvDuration("WS_CONNECT_RATE_WINDOW", time.Minute),
 
 		// Flags
-		WSJSONMode: getEnvBool("WS_JSON_MODE", false),
+		WSJSONMode:         getEnvBool("WS_JSON_MODE", false),
+		MatchmakerProvider: getEnv("MATCHMAKER_PROVIDER", "edgegap"),
+
+		// Matchmaker
+		MatchmakerModes:    getEnvSlice("MATCHMAKER_MODES", []string{"casual", "ranked"}),
+		MatchCheckInterval: getEnvDuration("MATCH_CHECK_INTERVAL", 5*time.Second),
+		PlayersPerMatch:    getEnvIntStd("PLAYERS_PER_MATCH", 2),
+		MaxSkillDiff:       getEnvIntStd("MAX_SKILL_DIFF", 300),
+		EdgegapAPIKey:      getEnv("EDGEGAP_API_KEY", ""),
+		EdgegapAppName:     getEnv("EDGEGAP_APP_NAME", ""),
+		EdgegapVersionName: getEnv("EDGEGAP_VERSION_NAME", ""),
+		S2SPasetoKey:       getEnv("S2S_PASETO_KEY", ""),
+		S2STokenTTL:        getEnvDuration("S2S_TOKEN_TTL", 30*time.Minute),
 	}
 
 	if cfg.DBUrl == "" {
@@ -203,6 +229,10 @@ func Load() (*Config, error) {
 
 	if cfg.ResendKey == "" {
 		return nil, fmt.Errorf("RESEND_API_KEY is required")
+	}
+
+	if len(cfg.S2SPasetoKey) != 64 {
+		return nil, fmt.Errorf("S2S_PASETO_KEY must be a 64-character hex string (32 bytes)")
 	}
 
 	return cfg, nil
