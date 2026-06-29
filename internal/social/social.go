@@ -11,20 +11,22 @@ import (
 )
 
 type SocialHandler struct {
-	hub      *Hub
-	pubsub   *PubSubService
-	presence *PresenceStore
-	repo     WSRepository
-	cache    cache.SessionStore
+	hub        *Hub
+	pubsub     *PubSubService
+	presence   *PresenceStore
+	repo       WSRepository
+	cache      cache.SessionStore
+	matchmaker *MatchmakerClient
 }
 
-func NewSocialHandler(hub *Hub, pubsub *PubSubService, presence *PresenceStore, repo WSRepository, store cache.SessionStore) *SocialHandler {
+func NewSocialHandler(hub *Hub, pubsub *PubSubService, presence *PresenceStore, repo WSRepository, store cache.SessionStore, matchmaker *MatchmakerClient) *SocialHandler {
 	return &SocialHandler{
-		hub:      hub,
-		pubsub:   pubsub,
-		presence: presence,
-		repo:     repo,
-		cache:    store,
+		hub:        hub,
+		pubsub:     pubsub,
+		presence:   presence,
+		repo:       repo,
+		cache:      store,
+		matchmaker: matchmaker,
 	}
 }
 
@@ -159,6 +161,58 @@ func (s *SocialHandler) HandleDirectChat(ctx context.Context, client *Client, ra
 			slog.ErrorContext(ctx, "failed to pubsub direct message", "target", payload.TargetUserID, "err", err)
 		}
 	}
+}
+
+func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client, raw json.RawMessage) {
+	var payload MatchQueueJoinPayload
+	if err := json.Unmarshal(raw, &payload); err != nil || payload.Mode == "" {
+		client.SendError("invalid match.queue_join payload")
+		return
+	}
+
+	if payload.Region == "" {
+		payload.Region = "local"
+	}
+
+	// Later profile service/db.
+	skillRating := 1000.0
+
+	alreadyQueued, queueSize, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating)
+	if err != nil {
+		slog.ErrorContext(ctx, "match queue join failed", "userID", client.UserID, "err", err)
+		client.SendError("failed to join matchmaking queue")
+		return
+	}
+
+	client.Send(NewOutgoing(EventMatchQueued, MatchQueuedEvent{
+		Mode:          payload.Mode,
+		Region:        payload.Region,
+		AlreadyQueued: alreadyQueued,
+		QueueSize:     queueSize,
+	}))
+}
+
+func (s *SocialHandler) HandleMatchQueueLeave(ctx context.Context, client *Client, raw json.RawMessage) {
+	var payload MatchQueueLeavePayload
+	if err := json.Unmarshal(raw, &payload); err != nil || payload.Mode == "" {
+		client.SendError("invalid match.queue_leave payload")
+		return
+	}
+
+	if payload.Region == "" {
+		payload.Region = "local"
+	}
+
+	if err := s.matchmaker.LeaveQueue(ctx, client.UserID, payload.Mode, payload.Region); err != nil {
+		slog.ErrorContext(ctx, "match queue leave failed", "userID", client.UserID, "err", err)
+		client.SendError("failed to leave matchmaking queue")
+		return
+	}
+
+	client.Send(NewOutgoing("match.queue_left", map[string]string{
+		"mode":   payload.Mode,
+		"region": payload.Region,
+	}))
 }
 
 func (s *SocialHandler) HandleMatchAccept(ctx context.Context, client *Client, raw json.RawMessage) {

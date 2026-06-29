@@ -56,6 +56,12 @@ func (r *Router) Handle(ctx context.Context, client *Client, msg IncomingMessage
 
 	case EventDirectChat:
 		r.social.HandleDirectChat(ctx, client, msg.Payload)
+	// match
+	case EventMatchQueueJoin:
+		r.social.HandleMatchQueueJoin(ctx, client, msg.Payload)
+
+	case EventMatchQueueLeave:
+		r.social.HandleMatchQueueLeave(ctx, client, msg.Payload)
 
 	case EventMatchAccept:
 		r.social.HandleMatchAccept(ctx, client, msg.Payload)

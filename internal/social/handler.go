@@ -12,22 +12,24 @@ import (
 )
 
 type WSHandler struct {
-	hub      *Hub
-	router   *Router
-	presence *PresenceStore
-	pubsub   *PubSubService
-	repo     WSRepository
-	cfg      *config.Config
+	hub        *Hub
+	router     *Router
+	presence   *PresenceStore
+	pubsub     *PubSubService
+	matchmaker *MatchmakerClient
+	repo       WSRepository
+	cfg        *config.Config
 }
 
-func NewWSHandler(hub *Hub, router *Router, presence *PresenceStore, pubsub *PubSubService, repo WSRepository, cfg *config.Config) *WSHandler {
+func NewWSHandler(hub *Hub, router *Router, presence *PresenceStore, pubsub *PubSubService, repo WSRepository, cfg *config.Config, matchmaker *MatchmakerClient) *WSHandler {
 	return &WSHandler{
-		hub:      hub,
-		router:   router,
-		presence: presence,
-		pubsub:   pubsub,
-		repo:     repo,
-		cfg:      cfg,
+		hub:        hub,
+		router:     router,
+		presence:   presence,
+		pubsub:     pubsub,
+		repo:       repo,
+		cfg:        cfg,
+		matchmaker: matchmaker,
 	}
 }
 
@@ -74,6 +76,13 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 		if err := h.presence.SetOffline(offlineCtx, userID); err != nil {
 			slog.ErrorContext(offlineCtx, "set offline failed", "userID", userID, "err", err)
+		}
+
+		if err := h.matchmaker.LeaveAllQueues(offlineCtx, userID); err != nil {
+			slog.WarnContext(offlineCtx, "leave all matchmaking queues failed",
+				"userID", userID,
+				"err", err,
+			)
 		}
 
 		h.notifyFriendsOffline(offlineCtx, client)

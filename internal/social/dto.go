@@ -121,3 +121,34 @@ type MatchReadyCheckEvent struct {
 	MatchToken string `json:"matchToken"`
 	TimeoutSec int    `json:"timeoutSec"`
 }
+
+type MatchFoundEvent struct {
+	MatchID    string   `json:"matchId"`
+	ServerAddr string   `json:"serverAddr"`
+	S2SToken   string   `json:"s2sToken"`
+	Players    []string `json:"players"`
+	Mode       string   `json:"mode"`
+	Region     string   `json:"region"`
+}
+
+type MatchFoundAnnouncement struct {
+	TargetUserIDs []string        `json:"targetUserIds"`
+	Event         MatchFoundEvent `json:"event"`
+}
+
+type MatchQueueJoinPayload struct {
+	Mode   string `json:"mode"`
+	Region string `json:"region"`
+}
+
+type MatchQueueLeavePayload struct {
+	Mode   string `json:"mode"`
+	Region string `json:"region"`
+}
+
+type MatchQueuedEvent struct {
+	Mode          string `json:"mode"`
+	Region        string `json:"region"`
+	AlreadyQueued bool   `json:"alreadyQueued"`
+	QueueSize     int64  `json:"queueSize"`
+}

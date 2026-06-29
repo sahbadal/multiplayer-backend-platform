@@ -327,7 +327,7 @@ func TestSocial_HandleFriendAccept_NotifiesSender(t *testing.T) {
 	hub := NewHub(cfg.WSJSONMode)
 	pubsub := NewPubSubService(wsStore, hub)
 	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
-	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore)
+	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore, nil)
 
 	userA := insertTestUser(t, repo)
 	userB := insertTestUser(t, repo)
@@ -672,7 +672,7 @@ func TestSocial_HandlePartyChat_DeliversToMembers(t *testing.T) {
 	hub := NewHub(cfg.WSJSONMode)
 	pubsub := NewPubSubService(wsStore, hub)
 	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
-	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore)
+	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore, nil)
 
 	leader := insertTestUser(t, repo)
 	member := insertTestUser(t, repo)
@@ -701,7 +701,7 @@ func TestSocial_HandleDirectChat_DeliversToTarget(t *testing.T) {
 	hub := NewHub(cfg.WSJSONMode)
 	pubsub := NewPubSubService(wsStore, hub)
 	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
-	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore)
+	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore, nil)
 
 	sender := insertTestUser(t, repo)
 	target := insertTestUser(t, repo)
@@ -727,7 +727,7 @@ func TestSocial_HandleMatchAccept_IncrementsCounter(t *testing.T) {
 	hub := NewHub(cfg.WSJSONMode)
 	pubsub := NewPubSubService(wsStore, hub)
 	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
-	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore)
+	handler := NewSocialHandler(hub, pubsub, presence, repo, wsStore, nil)
 
 	userID := uuid.New().String()
 	client := newFakeClient(userID, hub, cfg)

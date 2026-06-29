@@ -4,12 +4,12 @@ import "fmt"
 
 // Centralize Cache Keys to prevent typos
 const (
-	PrefixPresence     = "presence:%s"
-	PrefixParty        = "party:%s"
-	PrefixPartyMembers = "party:%s:members"
-	PrefixMatchQueue   = "match:queue:%s:%s:%s"
-	PrefixReadyCheck   = "match:ready:%s"
-	ChannelWsEvents    = "ws:events"
+	PrefixPresence          = "presence:%s"
+	PrefixParty             = "party:%s"
+	PrefixPartyMembers      = "party:%s:members"
+	PrefixReadyCheck        = "match:ready:%s"
+	ChannelWsEvents         = "ws:events"
+	ChannelMatchmakerEvents = "matchmaker:events"
 )
 
 // Presence keys
@@ -20,11 +20,6 @@ func KeyPresence(userID string) string {
 // Pub/Sub channel for cross-instance events
 func KeyPubSubChannel() string {
 	return ChannelWsEvents
-}
-
-// Matchmaking queue key (sorted set — score = skill rating)
-func KeyMatchQueue(mode, region, subMode string) string {
-	return fmt.Sprintf(PrefixMatchQueue, mode, region, subMode)
 }
 
 // Ready check state tracker key
@@ -40,4 +35,8 @@ func KeyParty(partyID string) string {
 // Party members set
 func KeyPartyMembers(partyID string) string {
 	return fmt.Sprintf(PrefixPartyMembers, partyID)
+}
+
+func KeyMatchmakerEventsChannel() string {
+	return ChannelMatchmakerEvents
 }

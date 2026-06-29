@@ -100,6 +100,7 @@ type Config struct {
 
 	// Matchmaker
 	MatchmakerModes       []string
+	MatchmakerGRPCAddr    string
 	MatchCheckInterval    time.Duration
 	MatchProvisionTimeout time.Duration
 	PlayersPerMatch       int
@@ -205,6 +206,7 @@ func Load() (*Config, error) {
 
 		// Matchmaker
 		MatchmakerModes:       getEnvSlice("MATCHMAKER_MODES", []string{"casual", "ranked"}),
+		MatchmakerGRPCAddr:    getEnv("MATCHMAKER_GRPC_ADDR", "localhost:8083"),
 		MatchCheckInterval:    getEnvDuration("MATCH_CHECK_INTERVAL", 5*time.Second),
 		MatchProvisionTimeout: getEnvDuration("MATCH_PROVISION_TIMEOUT", 30*time.Second),
 		PlayersPerMatch:       getEnvIntStd("PLAYERS_PER_MATCH", 2),

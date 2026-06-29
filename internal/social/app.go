@@ -16,11 +16,13 @@ import (
 )
 
 type App struct {
-	HTTP   *http.Server
-	hub    *Hub
-	pubsub *PubSubService
-	db     *pgxpool.Pool
-	valkey valkey.Client
+	HTTP        *http.Server
+	hub         *Hub
+	pubsub      *PubSubService
+	matchEvents *MatchEventSubscriber
+	matchmaker  *MatchmakerClient
+	db          *pgxpool.Pool
+	valkey      valkey.Client
 }
 
 func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*App, error) {
@@ -37,16 +39,22 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	repo := NewWSRepository(db)
 	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
 	pubsub := NewPubSubService(wsStore, hub)
+	matchEvents := NewMatchEventSubscriber(wsStore, hub)
 
 	authSvc, err := NewAuthService(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("auth service: %w", err)
 	}
 
-	socialSvc := NewSocialHandler(hub, pubsub, presence, repo, baseStore)
+	matchmakerClient, err := NewMatchmakerClient(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("matchmaker client: %w", err)
+	}
+
+	socialSvc := NewSocialHandler(hub, pubsub, presence, repo, baseStore, matchmakerClient)
 	party := NewPartyHandler(hub, pubsub, repo)
 	router := NewRouter(socialSvc, party, presence)
-	handler := NewWSHandler(hub, router, presence, pubsub, repo, cfg)
+	handler := NewWSHandler(hub, router, presence, pubsub, repo, cfg, matchmakerClient)
 
 	// Routes
 	r := chi.NewRouter()
@@ -73,10 +81,12 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	).Get("/ws", handler.ServeHTTP)
 
 	return &App{
-		hub:    hub,
-		pubsub: pubsub,
-		db:     db,
-		valkey: valkeyClient,
+		hub:         hub,
+		pubsub:      pubsub,
+		matchEvents: matchEvents,
+		matchmaker:  matchmakerClient,
+		db:          db,
+		valkey:      valkeyClient,
 		HTTP: &http.Server{
 			Addr:         ":" + cfg.PortSocial,
 			Handler:      r,
@@ -89,10 +99,12 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 
 func (a *App) Start(ctx context.Context) {
 	go a.pubsub.Subscribe(ctx)
+	go a.matchEvents.Subscribe(ctx)
 }
 
 func (a *App) Shutdown(ctx context.Context) {
 	a.hub.Shutdown(ctx)
+	a.matchmaker.Close()
 	a.HTTP.Shutdown(ctx)
 	a.valkey.Close()
 	a.db.Close()

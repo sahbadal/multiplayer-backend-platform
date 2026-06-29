@@ -52,9 +52,11 @@ const (
 	EventPartyDisband = "party.disband"
 	EventPartyDecline = "party.decline"
 
-	EventPartyChat   = "chat.party"
-	EventDirectChat  = "chat.direct"
-	EventMatchAccept = "match.accept"
+	EventPartyChat       = "chat.party"
+	EventDirectChat      = "chat.direct"
+	EventMatchAccept     = "match.accept"
+	EventMatchQueueJoin  = "match.queue_join"
+	EventMatchQueueLeave = "match.queue_leave"
 
 	EventPing = "ping"
 )
@@ -76,6 +78,8 @@ const (
 	EventPartyChatRecv   = "chat.party.received"
 	EventDirectChatRecv  = "chat.direct.received"
 	EventMatchReadyCheck = "match.ready_check"
+	EventMatchFound      = "match.found"
+	EventMatchQueued     = "match.queued"
 	EventPartyStateUpd   = "party.state.updated"
 
 	EventPong  = "pong"
