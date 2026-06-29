@@ -8,15 +8,20 @@ import (
 
 type GRPCServer struct {
 	pb.UnimplementedMatchmakerServiceServer
-	svc *MatchmakingService
+	svc           *MatchmakingService
+	defaultRegion string
 }
 
-func NewGRPCServer(svc *MatchmakingService) *GRPCServer {
-	return &GRPCServer{svc: svc}
+func NewGRPCServer(svc *MatchmakingService, defaultRegion string) *GRPCServer {
+	return &GRPCServer{svc: svc, defaultRegion: defaultRegion}
 }
 
 func (g *GRPCServer) JoinQueue(ctx context.Context, req *pb.JoinQueueRequest) (*pb.JoinQueueResponse, error) {
-	alreadyQueued, size, err := g.svc.JoinQueue(ctx, req.UserId, req.Mode, req.SkillRating)
+	region := req.Region
+	if region == "" {
+		region = g.defaultRegion
+	}
+	alreadyQueued, size, err := g.svc.JoinQueue(ctx, req.UserId, req.Mode, region, req.SkillRating)
 	if err != nil {
 		return nil, err
 	}
@@ -27,7 +32,11 @@ func (g *GRPCServer) JoinQueue(ctx context.Context, req *pb.JoinQueueRequest) (*
 }
 
 func (g *GRPCServer) LeaveQueue(ctx context.Context, req *pb.LeaveQueueRequest) (*pb.LeaveQueueResponse, error) {
-	if err := g.svc.LeaveQueue(ctx, req.UserId, req.Mode); err != nil {
+	region := req.Region
+	if region == "" {
+		region = g.defaultRegion
+	}
+	if err := g.svc.LeaveQueue(ctx, req.UserId, req.Mode, region); err != nil {
 		return nil, err
 	}
 	return &pb.LeaveQueueResponse{
@@ -36,7 +45,7 @@ func (g *GRPCServer) LeaveQueue(ctx context.Context, req *pb.LeaveQueueRequest) 
 }
 
 func (g *GRPCServer) LeaveAllQueues(ctx context.Context, req *pb.LeaveAllQueuesRequest) (*pb.LeaveAllQueuesResponse, error) {
-	left := g.svc.LeaveAllQueues(ctx, req.UserId)
+	left := g.svc.LeaveAllQueues(ctx, req.UserId, g.defaultRegion)
 	return &pb.LeaveAllQueuesResponse{
 		QueuesLeft: int32(left),
 	}, nil

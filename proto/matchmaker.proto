@@ -14,6 +14,7 @@ message JoinQueueRequest {
   string user_id      = 1;
   string mode         = 2;
   double skill_rating = 3;
+  string region        = 4;
 }
 
 message JoinQueueResponse {
@@ -24,6 +25,7 @@ message JoinQueueResponse {
 message LeaveQueueRequest {
   string user_id = 1;
   string mode    = 2;
+  string region   = 3;
 }
 
 message LeaveQueueResponse {

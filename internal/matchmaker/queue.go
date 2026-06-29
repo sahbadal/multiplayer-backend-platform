@@ -19,6 +19,7 @@ type MatchFoundEvent struct {
 	S2SToken   string   `json:"s2sToken"`
 	Players    []string `json:"players"`
 	Mode       string   `json:"mode"`
+	Region     string   `json:"region"`
 }
 
 type matchAnnouncement struct {
@@ -32,46 +33,51 @@ type MatchmakingService struct {
 	provisioner GameServerProvisioner
 }
 
+type matchedPlayer struct {
+	UserID string
+	Score  float64
+}
+
 func NewMatchmakingService(store MatchStore, cfg *config.Config, provisioner GameServerProvisioner) *MatchmakingService {
 	return &MatchmakingService{store: store, cfg: cfg, provisioner: provisioner}
 }
 
-func (m *MatchmakingService) JoinQueue(ctx context.Context, userID, mode string, skillRating float64) (alreadyQueued bool, queueSize int64, err error) {
-	inQueue, err := m.isInQueue(ctx, userID, mode)
+func (m *MatchmakingService) JoinQueue(ctx context.Context, userID, mode, region string, skillRating float64) (alreadyQueued bool, queueSize int64, err error) {
+	inQueue, err := m.isInQueue(ctx, userID, mode, region)
 	if err != nil {
 		return false, 0, err
 	}
 	if inQueue {
-		size, _ := m.store.ZCard(ctx, KeyMatchQueue(mode))
+		size, _ := m.store.ZCard(ctx, KeyMatchQueue(mode, region))
 		return true, size, nil
 	}
 
-	if err := m.store.ZAdd(ctx, KeyMatchQueue(mode), skillRating, userID); err != nil {
+	if err := m.store.ZAdd(ctx, KeyMatchQueue(mode, region), skillRating, userID); err != nil {
 		return false, 0, err
 	}
 
-	size, err := m.store.ZCard(ctx, KeyMatchQueue(mode))
+	size, err := m.store.ZCard(ctx, KeyMatchQueue(mode, region))
 	if err != nil {
 		size = 0
 	}
 
-	slog.InfoContext(ctx, "player joined queue", "userID", userID, "mode", mode, "skill", skillRating, "queueSize", size)
+	slog.InfoContext(ctx, "player joined queue", "userID", userID, "mode", mode, "region", region, "skill", skillRating, "queueSize", size)
 	return false, size, nil
 }
 
 // LeaveQueue removes a player from a specific mode's queue.
-func (m *MatchmakingService) LeaveQueue(ctx context.Context, userID, mode string) error {
-	return m.store.ZRem(ctx, KeyMatchQueue(mode), userID)
+func (m *MatchmakingService) LeaveQueue(ctx context.Context, userID, mode, region string) error {
+	return m.store.ZRem(ctx, KeyMatchQueue(mode, region), userID)
 }
 
 // LeaveAllQueues removes a player from every known mode's queue.
 
-func (m *MatchmakingService) LeaveAllQueues(ctx context.Context, userID string) int {
+func (m *MatchmakingService) LeaveAllQueues(ctx context.Context, userID, region string) int {
 	left := 0
 	for _, mode := range m.cfg.MatchmakerModes {
-		if err := m.store.ZRem(ctx, KeyMatchQueue(mode), userID); err != nil {
+		if err := m.store.ZRem(ctx, KeyMatchQueue(mode, region), userID); err != nil {
 			slog.WarnContext(ctx, "failed to remove from queue on disconnect",
-				"userID", userID, "mode", mode, "err", err)
+				"userID", userID, "mode", mode, "region", region, "err", err)
 			continue
 		}
 		left++
@@ -80,73 +86,84 @@ func (m *MatchmakingService) LeaveAllQueues(ctx context.Context, userID string) 
 }
 
 // RunMatchLoop periodically attempts to assemble matches for a given mode.
-func (m *MatchmakingService) RunMatchLoop(ctx context.Context, mode string) {
+func (m *MatchmakingService) RunMatchLoop(ctx context.Context, mode, region string) {
 	ticker := time.NewTicker(m.cfg.MatchCheckInterval)
 	defer ticker.Stop()
-	slog.InfoContext(ctx, "matchmaking loop started", "mode", mode)
+	slog.InfoContext(ctx, "matchmaking loop started", "mode", mode, "region", region)
 
 	for {
 		select {
 		case <-ticker.C:
-			m.tryMatch(ctx, mode)
+			m.tryMatch(ctx, mode, region)
 		case <-ctx.Done():
-			slog.InfoContext(ctx, "matchmaking loop stopped", "mode", mode)
+			slog.InfoContext(ctx, "matchmaking loop stopped", "mode", mode, "region", region)
 			return
 		}
 	}
 }
 
-func (m *MatchmakingService) tryMatch(ctx context.Context, mode string) {
-	entries, err := m.store.ZRangeWithScores(ctx, KeyMatchQueue(mode))
+func (m *MatchmakingService) tryMatch(ctx context.Context, mode, region string) {
+	entries, err := m.store.ZRangeWithScores(ctx, KeyMatchQueue(mode, region))
 	if err != nil || len(entries) < m.cfg.PlayersPerMatch {
 		return
 	}
 
 	baseScore := entries[0].Score
-	matched := make([]string, 0, m.cfg.PlayersPerMatch)
+	matchedEntries := make([]matchedPlayer, 0, m.cfg.PlayersPerMatch)
+	matchedUserIDs := make([]string, 0, m.cfg.PlayersPerMatch)
 
 	for _, entry := range entries {
 		if math.Abs(entry.Score-baseScore) <= float64(m.cfg.MaxSkillDiff) {
-			matched = append(matched, entry.Member)
+			matchedEntries = append(matchedEntries, matchedPlayer{
+				UserID: entry.Member,
+				Score:  entry.Score,
+			})
+			matchedUserIDs = append(matchedUserIDs, entry.Member)
 		}
-		if len(matched) == m.cfg.PlayersPerMatch {
+
+		if len(matchedEntries) == m.cfg.PlayersPerMatch {
 			break
 		}
 	}
 
-	if len(matched) < m.cfg.PlayersPerMatch {
+	if len(matchedEntries) < m.cfg.PlayersPerMatch {
 		return
 	}
 
-	if err := m.store.ZRem(ctx, KeyMatchQueue(mode), matched...); err != nil {
+	if err := m.store.ZRem(ctx, KeyMatchQueue(mode, region), matchedUserIDs...); err != nil {
 		slog.ErrorContext(ctx, "failed to remove matched players from queue", "err", err)
 		return
 	}
 
 	matchID := uuid.New().String()
-	slog.InfoContext(ctx, "match found", "matchID", matchID, "players", matched, "mode", mode)
+	slog.InfoContext(ctx, "match found", "matchID", matchID, "players", matchedUserIDs, "mode", mode, "region", region)
 
-	handle, err := m.provisioner.Provision(ctx, ProvisionRequest{
+	provisionCtx, cancelProvision := context.WithTimeout(ctx, m.cfg.MatchProvisionTimeout)
+	defer cancelProvision()
+
+	handle, err := m.provisioner.Provision(provisionCtx, ProvisionRequest{
 		MatchID: matchID,
 		Mode:    mode,
-		Players: matched,
+		Region:  region,
+		Players: matchedUserIDs,
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "provisioning failed, requeuing players", "matchID", matchID, "err", err)
-		for _, uid := range matched {
-			if rqErr := m.store.ZAdd(ctx, KeyMatchQueue(mode), baseScore, uid); rqErr != nil {
-				slog.WarnContext(ctx, "requeue after provision failure failed", "userID", uid, "err", rqErr)
+		for _, entry := range matchedEntries {
+			if rqErr := m.store.ZAdd(ctx, KeyMatchQueue(mode, region), entry.Score, entry.UserID); rqErr != nil {
+				slog.WarnContext(ctx, "requeue after provision failure failed", "userID", entry.UserID, "err", rqErr)
 			}
 		}
 		return
 	}
 
-	m.publishMatchFound(ctx, matched, MatchFoundEvent{
+	m.publishMatchFound(ctx, matchedUserIDs, MatchFoundEvent{
 		MatchID:    matchID,
 		ServerAddr: fmt.Sprintf("%s:%d", handle.IP, handle.Port),
 		S2SToken:   handle.S2SToken,
-		Players:    matched,
+		Players:    matchedUserIDs,
 		Mode:       mode,
+		Region:     region,
 	})
 }
 
@@ -165,6 +182,6 @@ func (m *MatchmakingService) publishMatchFound(ctx context.Context, playerIDs []
 	}
 }
 
-func (m *MatchmakingService) isInQueue(ctx context.Context, userID, mode string) (bool, error) {
-	return m.store.ZExists(ctx, KeyMatchQueue(mode), userID)
+func (m *MatchmakingService) isInQueue(ctx context.Context, userID, mode, region string) (bool, error) {
+	return m.store.ZExists(ctx, KeyMatchQueue(mode, region), userID)
 }

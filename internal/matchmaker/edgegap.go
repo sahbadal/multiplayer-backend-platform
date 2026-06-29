@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -70,7 +71,8 @@ func (e *EdgegapProvisioner) Provision(ctx context.Context, req ProvisionRequest
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("edgegap returned invalid status: %d", resp.StatusCode)
+		bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, fmt.Errorf("edgegap returned invalid status: %d body: %s", resp.StatusCode, string(bodyBytes))
 	}
 
 	// Parsing Edgegap asynchronous status structures
@@ -90,8 +92,7 @@ func (e *EdgegapProvisioner) Provision(ctx context.Context, req ProvisionRequest
 	port := deployResult.Location.ExternalPort
 
 	if ip == "" || port == 0 {
-		ip = "127.0.0.1"
-		port = 7777
+		return nil, fmt.Errorf("edgegap response missing connection details (request_id=%s)", deployResult.RequestId)
 	}
 
 	return &ServerHandle{

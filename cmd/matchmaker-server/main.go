@@ -75,7 +75,7 @@ func main() {
 
 	// 5. Wire service layer
 	matchSvc := matchmaker.NewMatchmakingService(matchStore, cfg, provisioner)
-	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc)
+	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc, cfg.MatchmakerDefaultRegion)
 
 	// 6. TCP listener
 	lis, err := net.Listen("tcp", ":"+cfg.PortMatchmaker)
@@ -100,7 +100,7 @@ func main() {
 	defer cancelJobs()
 
 	for _, mode := range cfg.MatchmakerModes {
-		go matchSvc.RunMatchLoop(jobCtx, mode)
+		go matchSvc.RunMatchLoop(jobCtx, mode, cfg.MatchmakerDefaultRegion)
 	}
 
 	// 9. Start serving
@@ -115,16 +115,29 @@ func main() {
 	// 10. Block until SIGINT / SIGTERM
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(quit)
 	<-quit
 
 	logger.Info("shutting down matchmaker-server...")
 
 	cancelJobs()
 
-	_, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
-	defer cancel()
-	s.GracefulStop()
-	logger.Info("gRPC connections drained")
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+	defer cancelShutdown()
+
+	done := make(chan struct{})
+	go func() {
+		s.GracefulStop()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		logger.Info("gRPC connections drained")
+	case <-shutdownCtx.Done():
+		logger.Warn("shutdown timeout reached, forcing server stop")
+		s.Stop()
+	}
 
 	valkeyClient.Close()
 	logger.Info("matchmaker-server stopped")
