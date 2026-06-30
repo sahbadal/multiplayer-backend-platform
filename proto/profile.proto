@@ -34,6 +34,8 @@ message PlayerStats {
   int64  playtime_mins  = 5;
   string last_location  = 6;
   int64  updated_at     = 7;
+  double casual_mmr     = 8;
+  double ranked_mmr     = 9;
 }
 
 message InventoryItem {
@@ -65,11 +67,19 @@ message InitStateResponse {
   repeated Friend friends = 4;
 }
 
+message MatchmakingStats {
+  string user_id = 1;
+  double casual_mmr = 2;
+  double ranked_mmr = 3;
+}
+
 // ProfileService defines the RPC methods for retrieving player meta information
 service ProfileService {
     rpc GetInitState (GetInitStateRequest) returns (InitStateResponse);
+    rpc GetMatchmakingStats (GetMatchmakingStatsRequest) returns (MatchmakingStats);
 }
 
-message GetInitStateRequest {
-    string user_id = 1; 
-}
+message GetInitStateRequest {}
+
+
+message GetMatchmakingStatsRequest {}

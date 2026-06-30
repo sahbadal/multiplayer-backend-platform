@@ -33,3 +33,21 @@ func (g *GRPCServer) GetInitState(ctx context.Context, req *pb.GetInitStateReque
 
 	return ToProtoInitState(payload), nil
 }
+
+func (g *GRPCServer) GetMatchmakingStats(ctx context.Context, req *pb.GetMatchmakingStatsRequest) (*pb.MatchmakingStats, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	stats, err := g.svc.GetMatchmakingStats(ctx, userID)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to load matchmaking stats: %v", err)
+	}
+
+	return &pb.MatchmakingStats{
+		UserId:    userID,
+		CasualMmr: stats.CasualMMR,
+		RankedMmr: stats.RankedMMR,
+	}, nil
+}

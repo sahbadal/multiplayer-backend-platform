@@ -25,6 +25,7 @@ type PlayerRepository interface {
 	UpdateLastLogin(ctx context.Context, userID string) (*time.Time, error)
 	CreatePlayerProfile(ctx context.Context, userID, username string) error
 	CreatePlayerStats(ctx context.Context, userID string) error
+	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
 }
 
 type postgresPlayerRepository struct {
@@ -119,4 +120,16 @@ func (r *postgresPlayerRepository) CreatePlayerProfile(ctx context.Context, user
 func (r *postgresPlayerRepository) CreatePlayerStats(ctx context.Context, userID string) error {
 	_, err := r.db.Exec(ctx, createPlayerStatsQuery, userID)
 	return err
+}
+
+func (r *postgresPlayerRepository) GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error) {
+	s := &PlayerStats{}
+	err := pgxscan.Get(ctx, r.db, s, getMatchmakingStatsQuery, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrStatsNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get matchmaking stats: %w", err)
+	}
+	return s, nil
 }

@@ -21,6 +21,7 @@ type App struct {
 	pubsub      *PubSubService
 	matchEvents *MatchEventSubscriber
 	matchmaker  *MatchmakerClient
+	profile     *ProfileClient
 	db          *pgxpool.Pool
 	valkey      valkey.Client
 }
@@ -51,7 +52,12 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 		return nil, fmt.Errorf("matchmaker client: %w", err)
 	}
 
-	socialSvc := NewSocialHandler(hub, pubsub, presence, repo, baseStore, matchmakerClient)
+	profileClient, err := NewProfileClient(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("profile client: %w", err)
+	}
+
+	socialSvc := NewSocialHandler(hub, pubsub, presence, repo, baseStore, matchmakerClient, profileClient)
 	party := NewPartyHandler(hub, pubsub, repo)
 	router := NewRouter(socialSvc, party, presence)
 	handler := NewWSHandler(hub, router, presence, pubsub, repo, cfg, matchmakerClient)
@@ -72,7 +78,7 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	// health check
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"status":"ok","service":"ws-server"}`))
+		w.Write([]byte(`{"status":"ok","service":"social-server"}`))
 	})
 
 	r.With(
@@ -85,6 +91,7 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 		pubsub:      pubsub,
 		matchEvents: matchEvents,
 		matchmaker:  matchmakerClient,
+		profile:     profileClient,
 		db:          db,
 		valkey:      valkeyClient,
 		HTTP: &http.Server{

@@ -30,6 +30,8 @@ type PlayerStats struct {
 	PlaytimeMins  int64           `db:"playtime_mins" json:"playtimeMins"`
 	LastLocation  json.RawMessage `db:"last_location" json:"lastLocation"`
 	UpdatedAt     time.Time       `db:"updated_at" json:"updatedAt"`
+	CasualMMR     float64         `db:"casual_mmr" json:"casualMmr"`
+	RankedMMR     float64         `db:"ranked_mmr" json:"rankedMmr"`
 }
 
 // InventoryItem matches 'inventory_items' table

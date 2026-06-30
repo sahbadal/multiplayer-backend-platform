@@ -220,6 +220,8 @@ type PlayerStats struct {
 	PlaytimeMins  int64                  `protobuf:"varint,5,opt,name=playtime_mins,json=playtimeMins,proto3" json:"playtime_mins,omitempty"`
 	LastLocation  string                 `protobuf:"bytes,6,opt,name=last_location,json=lastLocation,proto3" json:"last_location,omitempty"`
 	UpdatedAt     int64                  `protobuf:"varint,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	CasualMmr     float64                `protobuf:"fixed64,8,opt,name=casual_mmr,json=casualMmr,proto3" json:"casual_mmr,omitempty"`
+	RankedMmr     float64                `protobuf:"fixed64,9,opt,name=ranked_mmr,json=rankedMmr,proto3" json:"ranked_mmr,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -299,6 +301,20 @@ func (x *PlayerStats) GetLastLocation() string {
 func (x *PlayerStats) GetUpdatedAt() int64 {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return 0
+}
+
+func (x *PlayerStats) GetCasualMmr() float64 {
+	if x != nil {
+		return x.CasualMmr
+	}
+	return 0
+}
+
+func (x *PlayerStats) GetRankedMmr() float64 {
+	if x != nil {
+		return x.RankedMmr
 	}
 	return 0
 }
@@ -516,16 +532,75 @@ func (x *InitStateResponse) GetFriends() []*Friend {
 	return nil
 }
 
-type GetInitStateRequest struct {
+type MatchmakingStats struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CasualMmr     float64                `protobuf:"fixed64,2,opt,name=casual_mmr,json=casualMmr,proto3" json:"casual_mmr,omitempty"`
+	RankedMmr     float64                `protobuf:"fixed64,3,opt,name=ranked_mmr,json=rankedMmr,proto3" json:"ranked_mmr,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MatchmakingStats) Reset() {
+	*x = MatchmakingStats{}
+	mi := &file_proto_profile_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MatchmakingStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MatchmakingStats) ProtoMessage() {}
+
+func (x *MatchmakingStats) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MatchmakingStats.ProtoReflect.Descriptor instead.
+func (*MatchmakingStats) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *MatchmakingStats) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *MatchmakingStats) GetCasualMmr() float64 {
+	if x != nil {
+		return x.CasualMmr
+	}
+	return 0
+}
+
+func (x *MatchmakingStats) GetRankedMmr() float64 {
+	if x != nil {
+		return x.RankedMmr
+	}
+	return 0
+}
+
+type GetInitStateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetInitStateRequest) Reset() {
 	*x = GetInitStateRequest{}
-	mi := &file_proto_profile_proto_msgTypes[5]
+	mi := &file_proto_profile_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -537,7 +612,7 @@ func (x *GetInitStateRequest) String() string {
 func (*GetInitStateRequest) ProtoMessage() {}
 
 func (x *GetInitStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_profile_proto_msgTypes[5]
+	mi := &file_proto_profile_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -550,14 +625,43 @@ func (x *GetInitStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInitStateRequest.ProtoReflect.Descriptor instead.
 func (*GetInitStateRequest) Descriptor() ([]byte, []int) {
-	return file_proto_profile_proto_rawDescGZIP(), []int{5}
+	return file_proto_profile_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *GetInitStateRequest) GetUserId() string {
+type GetMatchmakingStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMatchmakingStatsRequest) Reset() {
+	*x = GetMatchmakingStatsRequest{}
+	mi := &file_proto_profile_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMatchmakingStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMatchmakingStatsRequest) ProtoMessage() {}
+
+func (x *GetMatchmakingStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[7]
 	if x != nil {
-		return x.UserId
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
 	}
-	return ""
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMatchmakingStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetMatchmakingStatsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{7}
 }
 
 var File_proto_profile_proto protoreflect.FileDescriptor
@@ -585,7 +689,7 @@ const file_proto_profile_proto_rawDesc = "" +
 	"updated_at\x18\v \x01(\x03R\tupdatedAt\x12\x1d\n" +
 	"\n" +
 	"first_name\x18\f \x01(\tR\tfirstName\x12\x1b\n" +
-	"\tlast_name\x18\r \x01(\tR\blastName\"\x86\x02\n" +
+	"\tlast_name\x18\r \x01(\tR\blastName\"\xc4\x02\n" +
 	"\vPlayerStats\x12\x1f\n" +
 	"\vquests_done\x18\x01 \x01(\x05R\n" +
 	"questsDone\x12\x1f\n" +
@@ -596,7 +700,11 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\rplaytime_mins\x18\x05 \x01(\x03R\fplaytimeMins\x12#\n" +
 	"\rlast_location\x18\x06 \x01(\tR\flastLocation\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\x03R\tupdatedAt\"\xae\x01\n" +
+	"updated_at\x18\a \x01(\x03R\tupdatedAt\x12\x1d\n" +
+	"\n" +
+	"casual_mmr\x18\b \x01(\x01R\tcasualMmr\x12\x1d\n" +
+	"\n" +
+	"ranked_mmr\x18\t \x01(\x01R\trankedMmr\"\xae\x01\n" +
 	"\rInventoryItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\x12\x1b\n" +
@@ -613,15 +721,22 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\v2\x16.profile.PlayerProfileR\aprofile\x12*\n" +
 	"\x05stats\x18\x02 \x01(\v2\x14.profile.PlayerStatsR\x05stats\x124\n" +
 	"\tinventory\x18\x03 \x03(\v2\x16.profile.InventoryItemR\tinventory\x12)\n" +
-	"\afriends\x18\x04 \x03(\v2\x0f.profile.FriendR\afriends\".\n" +
-	"\x13GetInitStateRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId*6\n" +
+	"\afriends\x18\x04 \x03(\v2\x0f.profile.FriendR\afriends\"i\n" +
+	"\x10MatchmakingStats\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"casual_mmr\x18\x02 \x01(\x01R\tcasualMmr\x12\x1d\n" +
+	"\n" +
+	"ranked_mmr\x18\x03 \x01(\x01R\trankedMmr\"\x15\n" +
+	"\x13GetInitStateRequest\"\x1c\n" +
+	"\x1aGetMatchmakingStatsRequest*6\n" +
 	"\fFriendStatus\x12\v\n" +
 	"\aPENDING\x10\x00\x12\f\n" +
 	"\bACCEPTED\x10\x01\x12\v\n" +
-	"\aBLOCKED\x10\x022Z\n" +
+	"\aBLOCKED\x10\x022\xb1\x01\n" +
 	"\x0eProfileService\x12H\n" +
-	"\fGetInitState\x12\x1c.profile.GetInitStateRequest\x1a\x1a.profile.InitStateResponseBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
+	"\fGetInitState\x12\x1c.profile.GetInitStateRequest\x1a\x1a.profile.InitStateResponse\x12U\n" +
+	"\x13GetMatchmakingStats\x12#.profile.GetMatchmakingStatsRequest\x1a\x19.profile.MatchmakingStatsBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
 
 var (
 	file_proto_profile_proto_rawDescOnce sync.Once
@@ -636,15 +751,17 @@ func file_proto_profile_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_profile_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_proto_profile_proto_goTypes = []any{
-	(FriendStatus)(0),           // 0: profile.FriendStatus
-	(*PlayerProfile)(nil),       // 1: profile.PlayerProfile
-	(*PlayerStats)(nil),         // 2: profile.PlayerStats
-	(*InventoryItem)(nil),       // 3: profile.InventoryItem
-	(*Friend)(nil),              // 4: profile.Friend
-	(*InitStateResponse)(nil),   // 5: profile.InitStateResponse
-	(*GetInitStateRequest)(nil), // 6: profile.GetInitStateRequest
+	(FriendStatus)(0),                  // 0: profile.FriendStatus
+	(*PlayerProfile)(nil),              // 1: profile.PlayerProfile
+	(*PlayerStats)(nil),                // 2: profile.PlayerStats
+	(*InventoryItem)(nil),              // 3: profile.InventoryItem
+	(*Friend)(nil),                     // 4: profile.Friend
+	(*InitStateResponse)(nil),          // 5: profile.InitStateResponse
+	(*MatchmakingStats)(nil),           // 6: profile.MatchmakingStats
+	(*GetInitStateRequest)(nil),        // 7: profile.GetInitStateRequest
+	(*GetMatchmakingStatsRequest)(nil), // 8: profile.GetMatchmakingStatsRequest
 }
 var file_proto_profile_proto_depIdxs = []int32{
 	0, // 0: profile.Friend.status:type_name -> profile.FriendStatus
@@ -652,10 +769,12 @@ var file_proto_profile_proto_depIdxs = []int32{
 	2, // 2: profile.InitStateResponse.stats:type_name -> profile.PlayerStats
 	3, // 3: profile.InitStateResponse.inventory:type_name -> profile.InventoryItem
 	4, // 4: profile.InitStateResponse.friends:type_name -> profile.Friend
-	6, // 5: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
-	5, // 6: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
+	7, // 5: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
+	8, // 6: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
+	5, // 7: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
+	6, // 8: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name
 	5, // [5:5] is the sub-list for extension extendee
 	0, // [0:5] is the sub-list for field type_name
@@ -672,7 +791,7 @@ func file_proto_profile_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_profile_proto_rawDesc), len(file_proto_profile_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

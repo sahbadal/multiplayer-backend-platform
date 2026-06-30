@@ -11,13 +11,14 @@ import (
 
 // Client represents a single connected player
 type Client struct {
-	UserID    string
-	conn      *websocket.Conn
-	send      chan []byte
-	hub       *Hub
-	done      chan struct{}
-	closeOnce sync.Once
-	cfg       config.Config
+	UserID      string
+	AccessToken string
+	conn        *websocket.Conn
+	send        chan []byte
+	hub         *Hub
+	done        chan struct{}
+	closeOnce   sync.Once
+	cfg         config.Config
 }
 
 // Hub is the central connection registry

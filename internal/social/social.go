@@ -17,9 +17,10 @@ type SocialHandler struct {
 	repo       WSRepository
 	cache      cache.SessionStore
 	matchmaker *MatchmakerClient
+	profile    *ProfileClient
 }
 
-func NewSocialHandler(hub *Hub, pubsub *PubSubService, presence *PresenceStore, repo WSRepository, store cache.SessionStore, matchmaker *MatchmakerClient) *SocialHandler {
+func NewSocialHandler(hub *Hub, pubsub *PubSubService, presence *PresenceStore, repo WSRepository, store cache.SessionStore, matchmaker *MatchmakerClient, profile *ProfileClient) *SocialHandler {
 	return &SocialHandler{
 		hub:        hub,
 		pubsub:     pubsub,
@@ -27,6 +28,7 @@ func NewSocialHandler(hub *Hub, pubsub *PubSubService, presence *PresenceStore, 
 		repo:       repo,
 		cache:      store,
 		matchmaker: matchmaker,
+		profile:    profile,
 	}
 }
 
@@ -174,8 +176,16 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		payload.Region = "local"
 	}
 
-	// Later profile service/db.
-	skillRating := 1000.0
+	stats, err := s.profile.GetMatchmakingStats(ctx, client.AccessToken)
+	if err != nil {
+		client.SendError("failed to load matchmaking stats")
+		return
+	}
+
+	skillRating := stats.CasualMmr
+	if payload.Mode == "ranked" {
+		skillRating = stats.RankedMmr
+	}
 
 	alreadyQueued, queueSize, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating)
 	if err != nil {

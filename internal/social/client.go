@@ -9,14 +9,15 @@ import (
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
 )
 
-func NewClient(userID string, conn *websocket.Conn, hub *Hub, cfg *config.Config) *Client {
+func NewClient(userID string, accessToken string, conn *websocket.Conn, hub *Hub, cfg *config.Config) *Client {
 	return &Client{
-		UserID: userID,
-		conn:   conn,
-		send:   make(chan []byte, cfg.WSSendBufferSize),
-		hub:    hub,
-		done:   make(chan struct{}),
-		cfg:    *cfg,
+		UserID:      userID,
+		AccessToken: accessToken,
+		conn:        conn,
+		send:        make(chan []byte, cfg.WSSendBufferSize),
+		hub:         hub,
+		done:        make(chan struct{}),
+		cfg:         *cfg,
 	}
 }
 

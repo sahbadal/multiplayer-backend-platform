@@ -14,6 +14,7 @@ type ProfileManager interface {
 	LoadInitState(ctx context.Context, userID string) (*InitStateResponse, error)
 	InvalidateCache(ctx context.Context, userID string) error
 	VerifyToken(tokenString string) (string, error)
+	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
 }
 
 // Concrete struct

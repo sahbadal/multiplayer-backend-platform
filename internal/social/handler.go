@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/coder/websocket"
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
@@ -56,7 +57,10 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client := NewClient(userID, conn, h.hub, h.cfg)
+	authHeader := r.Header.Get("Authorization")
+	accessToken := strings.TrimPrefix(authHeader, "Bearer ")
+
+	client := NewClient(userID, accessToken, conn, h.hub, h.cfg)
 	h.hub.Register(reqCtx, client)
 
 	bgCtx := context.Background()

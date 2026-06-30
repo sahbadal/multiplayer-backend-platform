@@ -34,6 +34,8 @@ func ToProtoInitState(payload *InitStateResponse) *pb.InitStateResponse {
 		PlaytimeMins:  payload.Stats.PlaytimeMins,
 		LastLocation:  string(payload.Stats.LastLocation),
 		UpdatedAt:     payload.Stats.UpdatedAt.Unix(),
+		CasualMmr:     payload.Stats.CasualMMR,
+		RankedMmr:     payload.Stats.RankedMMR,
 	}
 
 	inventory := make([]*pb.InventoryItem, len(payload.Inventory))

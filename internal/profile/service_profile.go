@@ -131,3 +131,14 @@ func (s *ProfileService) storeInCache(ctx context.Context, userID string, payloa
 func (s *ProfileService) InvalidateCache(ctx context.Context, userID string) error {
 	return s.cache.Delete(ctx, profileCacheKey(userID)) // ← SessionStore
 }
+
+func (s *ProfileService) GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error) {
+	stats, err := s.repo.GetMatchmakingStats(ctx, userID)
+	if errors.Is(err, ErrStatsNotFound) {
+		if err := s.repo.CreatePlayerStats(ctx, userID); err != nil {
+			return nil, err
+		}
+		return s.repo.GetMatchmakingStats(ctx, userID)
+	}
+	return stats, err
+}

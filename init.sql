@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS player_stats (
     places_visited  INT NOT NULL DEFAULT 1,
     playtime_mins   BIGINT NOT NULL DEFAULT 0,
     last_location   JSONB DEFAULT '{"x":0, "y":0, "z":0}', -- Respawn position
+    casual_mmr      DOUBLE PRECISION NOT NULL DEFAULT 1000,
+    ranked_mmr      DOUBLE PRECISION NOT NULL DEFAULT 1000,
     updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
 

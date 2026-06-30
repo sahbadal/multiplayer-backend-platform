@@ -57,9 +57,9 @@ func main() {
 
 	// 6. Serve
 	go func() {
-		logger.Info("ws-server starting", "port", cfg.PortSocial)
+		logger.Info("social-server starting", "port", cfg.PortSocial)
 		if err := app.HTTP.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Error("ws-server failed", "err", err)
+			logger.Error("social-server failed", "err", err)
 			os.Exit(1)
 		}
 	}()
@@ -69,7 +69,7 @@ func main() {
 	signal.Notify(done, os.Interrupt, syscall.SIGTERM)
 	<-done
 
-	logger.Info("shutting down ws-server...")
+	logger.Info("shutting down social-server...")
 
 	cancelJobs() // Stop background jobs
 
@@ -78,5 +78,5 @@ func main() {
 	defer cancel()
 	app.Shutdown(shutdownCtx)
 
-	logger.Info("ws-server stopped")
+	logger.Info("social-server stopped")
 }

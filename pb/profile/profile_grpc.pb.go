@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProfileService_GetInitState_FullMethodName = "/profile.ProfileService/GetInitState"
+	ProfileService_GetInitState_FullMethodName        = "/profile.ProfileService/GetInitState"
+	ProfileService_GetMatchmakingStats_FullMethodName = "/profile.ProfileService/GetMatchmakingStats"
 )
 
 // ProfileServiceClient is the client API for ProfileService service.
@@ -29,6 +30,7 @@ const (
 // ProfileService defines the RPC methods for retrieving player meta information
 type ProfileServiceClient interface {
 	GetInitState(ctx context.Context, in *GetInitStateRequest, opts ...grpc.CallOption) (*InitStateResponse, error)
+	GetMatchmakingStats(ctx context.Context, in *GetMatchmakingStatsRequest, opts ...grpc.CallOption) (*MatchmakingStats, error)
 }
 
 type profileServiceClient struct {
@@ -49,6 +51,16 @@ func (c *profileServiceClient) GetInitState(ctx context.Context, in *GetInitStat
 	return out, nil
 }
 
+func (c *profileServiceClient) GetMatchmakingStats(ctx context.Context, in *GetMatchmakingStatsRequest, opts ...grpc.CallOption) (*MatchmakingStats, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MatchmakingStats)
+	err := c.cc.Invoke(ctx, ProfileService_GetMatchmakingStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProfileServiceServer is the server API for ProfileService service.
 // All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
@@ -56,6 +68,7 @@ func (c *profileServiceClient) GetInitState(ctx context.Context, in *GetInitStat
 // ProfileService defines the RPC methods for retrieving player meta information
 type ProfileServiceServer interface {
 	GetInitState(context.Context, *GetInitStateRequest) (*InitStateResponse, error)
+	GetMatchmakingStats(context.Context, *GetMatchmakingStatsRequest) (*MatchmakingStats, error)
 	mustEmbedUnimplementedProfileServiceServer()
 }
 
@@ -68,6 +81,9 @@ type UnimplementedProfileServiceServer struct{}
 
 func (UnimplementedProfileServiceServer) GetInitState(context.Context, *GetInitStateRequest) (*InitStateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetInitState not implemented")
+}
+func (UnimplementedProfileServiceServer) GetMatchmakingStats(context.Context, *GetMatchmakingStatsRequest) (*MatchmakingStats, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMatchmakingStats not implemented")
 }
 func (UnimplementedProfileServiceServer) mustEmbedUnimplementedProfileServiceServer() {}
 func (UnimplementedProfileServiceServer) testEmbeddedByValue()                        {}
@@ -108,6 +124,24 @@ func _ProfileService_GetInitState_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProfileService_GetMatchmakingStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMatchmakingStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).GetMatchmakingStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_GetMatchmakingStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).GetMatchmakingStats(ctx, req.(*GetMatchmakingStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProfileService_ServiceDesc is the grpc.ServiceDesc for ProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -118,6 +152,10 @@ var ProfileService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInitState",
 			Handler:    _ProfileService_GetInitState_Handler,
+		},
+		{
+			MethodName: "GetMatchmakingStats",
+			Handler:    _ProfileService_GetMatchmakingStats_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

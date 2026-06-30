@@ -27,9 +27,15 @@ const (
 	// -- name: GetPlayerStats :one
 	getPlayerStatsQuery = `
 		SELECT user_id, quests_done, distance_km, parties_joined, 
-		       places_visited, playtime_mins, last_location, updated_at
+		       places_visited, playtime_mins, last_location, updated_at,
+			   casual_mmr, ranked_mmr
 		FROM player_stats
 		WHERE user_id = $1`
+
+	getMatchmakingStatsQuery = `
+	   SELECT user_id, casual_mmr, ranked_mmr
+	   FROM player_stats
+	   WHERE user_id = $1`
 
 	// -- name: CreatePlayerStats :exec
 	createPlayerStatsQuery = `
