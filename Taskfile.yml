@@ -132,3 +132,8 @@ tasks:
     desc: "Run Persistence server"
     cmds:
     - go run cmd/persistence-server/main.go
+
+  run-db-sync:
+    desc: "Run DB-Sync_Worker server"
+    cmds:
+    - go run cmd/db-sync-worker/main.go

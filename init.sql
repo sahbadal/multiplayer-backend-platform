@@ -132,3 +132,19 @@ CREATE INDEX idx_party_members_user ON party_members(user_id);
 
 CREATE TRIGGER trg_party_upd BEFORE UPDATE ON parties
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+
+-- Table: processed_matches (idempotency guard for db-sync-worker)
+CREATE TABLE IF NOT EXISTS processed_matches (
+    match_id UUID PRIMARY KEY,
+    processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS match_results (
+    match_id UUID PRIMARY KEY,
+    mode VARCHAR(32) NOT NULL,
+    region VARCHAR(32) NOT NULL,
+    ended_at TIMESTAMPTZ NOT NULL,
+    player_count INT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
