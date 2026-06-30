@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -12,6 +14,14 @@ import (
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
 )
+
+func init() {
+	slog.SetDefault(
+		slog.New(
+			slog.NewTextHandler(io.Discard, nil),
+		),
+	)
+}
 
 // newTestInfra spins up real Postgres + Valkey connections for integration tests.
 // Skips automatically if either service is unavailable (CI-friendly).
