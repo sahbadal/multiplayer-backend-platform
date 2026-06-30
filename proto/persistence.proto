@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package persistence;
+
+option go_package = "github.com/sahbadal/multiplayer-backend-platform/pb/persistence;persistence";
+
+service PersistenceService {
+  rpc SubmitMatchResult(MatchResultRequest) returns (MatchResultResponse);
+}
+
+message MatchResultRequest {
+  string match_id = 1;
+  string mode = 2;
+  string region = 3;
+  int64 ended_at = 4;
+  repeated PlayerResult players = 5;
+}
+
+message PlayerResult {
+  string user_id = 1;
+  int64 xp_earned = 2;
+  int64 coins_earned = 3;
+  int32 quests_done = 4;
+  double distance_km = 5;
+  int64 playtime_mins = 6;
+  string last_location = 7;
+  bool winner = 8;
+  repeated LootItem loot = 9;
+}
+
+message LootItem {
+  string item_id = 1;
+  string item_type = 2;
+  string metadata = 3;
+  int32 quantity = 4;
+}
+
+message MatchResultResponse {
+  bool accepted = 1;
+  string match_id = 2;
+}

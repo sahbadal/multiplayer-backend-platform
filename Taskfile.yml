@@ -127,3 +127,8 @@ tasks:
     desc: "Run Matchmaker server"
     cmds:
     - go run cmd/matchmaker-server/main.go
+
+  run-per:
+    desc: "Run Persistence server"
+    cmds:
+    - go run cmd/persistence-server/main.go

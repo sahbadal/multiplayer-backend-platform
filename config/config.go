@@ -17,6 +17,7 @@ type Config struct {
 	PortProfile      string
 	PortSocial       string
 	PortMatchmaker   string
+	PortPersistence  string
 	AllowedOrigins   []string
 	HTTPReadTimeout  time.Duration
 	HTTPWriteTimeout time.Duration
@@ -124,6 +125,7 @@ func Load() (*Config, error) {
 		PortProfile:      getEnv("PORT_PROFILE", ""),
 		PortSocial:       getEnv("PORT_SOCIAL", ""),
 		PortMatchmaker:   getEnv("PORT_MATCHMAKER", ""),
+		PortPersistence:  getEnv("PORT_PERSISTENCE", ""),
 		AllowedOrigins:   getEnvSlice("ALLOWED_ORIGINS", nil),
 		HTTPReadTimeout:  getEnvDuration("HTTP_READ_TIMEOUT", 5*time.Second),
 		HTTPWriteTimeout: getEnvDuration("HTTP_WRITE_TIMEOUT", 10*time.Second),
