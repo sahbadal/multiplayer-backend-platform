@@ -103,3 +103,21 @@ func TestValidateMatchResult_LootMissingItemID(t *testing.T) {
 		t.Fatal("expected error for missing loot item id")
 	}
 }
+
+func TestValidateMatchResult_NilPlayer(t *testing.T) {
+	req := validRequest()
+	req.Players[0] = nil
+
+	if err := ValidateMatchResult(req); err == nil {
+		t.Fatal("expected error for nil player")
+	}
+}
+
+func TestValidateMatchResult_NilLootItem(t *testing.T) {
+	req := validRequest()
+	req.Players[0].Loot = []*pb.LootItem{nil}
+
+	if err := ValidateMatchResult(req); err == nil {
+		t.Fatal("expected error for nil loot item")
+	}
+}

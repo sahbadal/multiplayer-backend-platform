@@ -8,6 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
 	"github.com/sahbadal/multiplayer-backend-platform/internal/persistence"
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/persistence"
@@ -29,7 +31,18 @@ func main() {
 		os.Exit(1)
 	}
 
-	publisher := persistence.NewLocalPublisher()
+	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(),
+		awsconfig.WithRegion(cfg.AWSRegion),
+	)
+	if err != nil {
+		logger.Error("aws config load failed", "err", err)
+		os.Exit(1)
+	}
+
+	sqsClient := sqs.NewFromConfig(awsCfg)
+
+	//publisher := persistence.NewLocalPublisher()
+	publisher := persistence.NewSQSPublisher(sqsClient, cfg.SQSMatchResultsQueueURL)
 	server := persistence.NewServer(publisher)
 
 	lis, err := net.Listen("tcp", ":"+cfg.PortPersistence)

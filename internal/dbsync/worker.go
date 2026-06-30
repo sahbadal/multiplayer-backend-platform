@@ -11,9 +11,15 @@ import (
 
 const profileCacheKey = "profile:%s"
 
+// type QueueMessage struct {
+// 	ID   string
+// 	Body string
+// }
+
 type QueueMessage struct {
-	ID   string
-	Body string
+	ID            string
+	Body          string
+	ReceiptHandle string
 }
 
 type MessageQueue interface {

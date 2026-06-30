@@ -41,6 +41,9 @@ func ValidateMatchResult(req *pb.MatchResultRequest) error {
 	}
 
 	for i, p := range req.Players {
+		if p == nil {
+			return fmt.Errorf("player[%d]: player result is required", i)
+		}
 		if p.UserId == "" {
 			return fmt.Errorf("player[%d]: user_id is required", i)
 		}
@@ -64,6 +67,13 @@ func ValidateMatchResult(req *pb.MatchResultRequest) error {
 		}
 
 		for j, item := range p.Loot {
+			if item == nil {
+				return fmt.Errorf("player[%d] loot[%d]: loot item is required", i, j)
+			}
+
+			if item.ItemId == "" {
+				return fmt.Errorf("player[%d] loot[%d]: item_id is required", i, j)
+			}
 			if item.ItemId == "" {
 				return fmt.Errorf("player[%d] loot[%d]: item_id is required", i, j)
 			}

@@ -7,6 +7,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
 	"github.com/sahbadal/multiplayer-backend-platform/internal/dbsync"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
@@ -46,7 +48,17 @@ func main() {
 	repo := dbsync.NewRepository(dbPool)
 
 	// Local queue for now. SQSQueue will replace this in production hardening.
-	queue := dbsync.NewLocalQueue(nil)
+	//queue := dbsync.NewLocalQueue(nil)
+	awsCfg, err := awsconfig.LoadDefaultConfig(startupCtx,
+		awsconfig.WithRegion(cfg.AWSRegion),
+	)
+	if err != nil {
+		logger.Error("aws config load failed", "err", err)
+		os.Exit(1)
+	}
+
+	sqsClient := sqs.NewFromConfig(awsCfg)
+	queue := dbsync.NewSQSQueue(sqsClient, cfg.SQSMatchResultsQueueURL)
 
 	worker := dbsync.NewWorker(queue, repo, store)
 

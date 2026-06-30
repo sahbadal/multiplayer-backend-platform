@@ -112,6 +112,10 @@ type Config struct {
 	EdgegapVersionName    string
 	S2SPasetoKey          string
 	S2STokenTTL           time.Duration
+
+	// AWS Configuration
+	AWSRegion               string
+	SQSMatchResultsQueueURL string
 }
 
 func Load() (*Config, error) {
@@ -220,6 +224,10 @@ func Load() (*Config, error) {
 		EdgegapVersionName:    getEnv("EDGEGAP_VERSION_NAME", ""),
 		S2SPasetoKey:          getEnv("S2S_PASETO_KEY", ""),
 		S2STokenTTL:           getEnvDuration("S2S_TOKEN_TTL", 30*time.Minute),
+
+		// AWS Configuration
+		AWSRegion:               getEnv("AWS_REGION", "ap-south-1"),
+		SQSMatchResultsQueueURL: getEnv("SQS_MATCH_RESULTS_QUEUE_URL", ""),
 	}
 
 	if cfg.DBUrl == "" {
