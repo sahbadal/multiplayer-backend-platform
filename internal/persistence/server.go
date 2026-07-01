@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/persistence"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -22,6 +23,20 @@ func NewServer(publisher MatchResultPublisher) *Server {
 }
 
 func (s *Server) SubmitMatchResult(ctx context.Context, req *pb.MatchResultRequest) (*pb.MatchResultResponse, error) {
+
+	tokenMatchID, ok := middleware.GetS2SMatchID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "match_id missing from s2s token")
+	}
+
+	if tokenMatchID != req.MatchId {
+		slog.WarnContext(ctx, "s2s match_id mismatch",
+			"tokenMatchID", tokenMatchID,
+			"payloadMatchID", req.MatchId,
+		)
+		return nil, status.Error(codes.PermissionDenied, "s2s token does not match payload match_id")
+	}
+
 	if err := ValidateMatchResult(req); err != nil {
 		slog.WarnContext(ctx, "invalid match result payload",
 			"matchID", req.GetMatchId(),

@@ -31,6 +31,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	s2sSvc, err := middleware.NewS2STokenService(cfg.S2SPasetoKey, cfg.S2STokenTTL)
+	if err != nil {
+		logger.Error("s2s token service init failed", "err", err)
+		os.Exit(1)
+	}
+
 	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(),
 		awsconfig.WithRegion(cfg.AWSRegion),
 	)
@@ -55,6 +61,7 @@ func main() {
 		grpc.ChainUnaryInterceptor(
 			middleware.GRPCRecovery(),
 			middleware.GRPCLogger(),
+			middleware.GRPCS2SAuthInterceptor(s2sSvc),
 		),
 	)
 
