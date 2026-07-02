@@ -187,6 +187,26 @@ func setServerPayload(pbMsg *pb.ServerMessage, eventType string, payload any) er
 		var e PartyStateUpdatedEvent
 		json.Unmarshal(raw, &e)
 		pbMsg.Payload = &pb.ServerMessage_PartyStateUpdated{PartyStateUpdated: &pb.PartyStateUpdatedEvent{PartyId: e.PartyID, ActivityState: e.ActivityState}}
+	case EventSessionResumed:
+		var e SessionResumedEvent
+		json.Unmarshal(raw, &e)
+		pbMsg.Payload = &pb.ServerMessage_SessionResumed{
+			SessionResumed: &pb.SessionResumedEvent{
+				UserId:       e.UserID,
+				ConnectionId: e.ConnectionID,
+				Status:       e.Status,
+			},
+		}
+	case EventPresenceStatusUpdated:
+		var e PresenceStatusUpdatedEvent
+		json.Unmarshal(raw, &e)
+		pbMsg.Payload = &pb.ServerMessage_PresenceStatusUpdated{
+			PresenceStatusUpdated: &pb.PresenceStatusUpdatedEvent{
+				UserId: e.UserID,
+				Status: e.Status,
+			},
+		}
+
 	case EventError:
 		var e map[string]string
 		json.Unmarshal(raw, &e)

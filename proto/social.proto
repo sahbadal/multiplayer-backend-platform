@@ -41,6 +41,8 @@ enum MessageType {
   PARTY_STATE_UPDATED      = 26;
   PONG                     = 27;
   ERROR                    = 28;
+  SESSION_RESUMED = 29;
+  PRESENCE_STATUS_UPDATED = 30;
 }
 
 // Client → Server Envelope 
@@ -79,12 +81,16 @@ message ServerMessage {
     PartyDisbandedEvent        party_disbanded       = 11;
     PartyDeclinedEvent         party_declined        = 12;
     PartyLeaderChangedEvent    party_leader_changed  = 13;
+    
 
     // New Events
     PartyChatReceivedEvent     party_chat_recv       = 14;
     DirectChatReceivedEvent    direct_chat_recv      = 15;
     MatchReadyCheckEvent       match_ready_check     = 16;
     PartyStateUpdatedEvent     party_state_updated   = 17;
+    SessionResumedEvent        session_resumed = 18;
+    PresenceStatusUpdatedEvent presence_status_updated = 19;
+
   }
 }
 
@@ -161,3 +167,14 @@ message PartyStateUpdatedEvent {
 
 // System Events 
 message ErrorEvent { string message = 1; }
+
+message SessionResumedEvent {
+  string user_id       = 1;
+  string connection_id = 2;
+  string status        = 3;
+}
+
+message PresenceStatusUpdatedEvent {
+  string user_id = 1;
+  string status  = 2;
+}

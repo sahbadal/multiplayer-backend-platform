@@ -52,12 +52,14 @@ const (
 	MessageType_PARTY_DECLINED          MessageType = 21
 	MessageType_PARTY_LEADER_CHANGED    MessageType = 22
 	// Server → Client (New Lobby Features)
-	MessageType_PARTY_CHAT_RECEIVED  MessageType = 23
-	MessageType_DIRECT_CHAT_RECEIVED MessageType = 24
-	MessageType_MATCH_READY_CHECK    MessageType = 25
-	MessageType_PARTY_STATE_UPDATED  MessageType = 26
-	MessageType_PONG                 MessageType = 27
-	MessageType_ERROR                MessageType = 28
+	MessageType_PARTY_CHAT_RECEIVED     MessageType = 23
+	MessageType_DIRECT_CHAT_RECEIVED    MessageType = 24
+	MessageType_MATCH_READY_CHECK       MessageType = 25
+	MessageType_PARTY_STATE_UPDATED     MessageType = 26
+	MessageType_PONG                    MessageType = 27
+	MessageType_ERROR                   MessageType = 28
+	MessageType_SESSION_RESUMED         MessageType = 29
+	MessageType_PRESENCE_STATUS_UPDATED MessageType = 30
 )
 
 // Enum value maps for MessageType.
@@ -92,6 +94,8 @@ var (
 		26: "PARTY_STATE_UPDATED",
 		27: "PONG",
 		28: "ERROR",
+		29: "SESSION_RESUMED",
+		30: "PRESENCE_STATUS_UPDATED",
 	}
 	MessageType_value = map[string]int32{
 		"UNKNOWN":                 0,
@@ -123,6 +127,8 @@ var (
 		"PARTY_STATE_UPDATED":     26,
 		"PONG":                    27,
 		"ERROR":                   28,
+		"SESSION_RESUMED":         29,
+		"PRESENCE_STATUS_UPDATED": 30,
 	}
 )
 
@@ -411,6 +417,8 @@ type ServerMessage struct {
 	//	*ServerMessage_DirectChatRecv
 	//	*ServerMessage_MatchReadyCheck
 	//	*ServerMessage_PartyStateUpdated
+	//	*ServerMessage_SessionResumed
+	//	*ServerMessage_PresenceStatusUpdated
 	Payload       isServerMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -602,6 +610,24 @@ func (x *ServerMessage) GetPartyStateUpdated() *PartyStateUpdatedEvent {
 	return nil
 }
 
+func (x *ServerMessage) GetSessionResumed() *SessionResumedEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_SessionResumed); ok {
+			return x.SessionResumed
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetPresenceStatusUpdated() *PresenceStatusUpdatedEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_PresenceStatusUpdated); ok {
+			return x.PresenceStatusUpdated
+		}
+	}
+	return nil
+}
+
 type isServerMessage_Payload interface {
 	isServerMessage_Payload()
 }
@@ -667,6 +693,14 @@ type ServerMessage_PartyStateUpdated struct {
 	PartyStateUpdated *PartyStateUpdatedEvent `protobuf:"bytes,17,opt,name=party_state_updated,json=partyStateUpdated,proto3,oneof"`
 }
 
+type ServerMessage_SessionResumed struct {
+	SessionResumed *SessionResumedEvent `protobuf:"bytes,18,opt,name=session_resumed,json=sessionResumed,proto3,oneof"`
+}
+
+type ServerMessage_PresenceStatusUpdated struct {
+	PresenceStatusUpdated *PresenceStatusUpdatedEvent `protobuf:"bytes,19,opt,name=presence_status_updated,json=presenceStatusUpdated,proto3,oneof"`
+}
+
 func (*ServerMessage_Error) isServerMessage_Payload() {}
 
 func (*ServerMessage_FriendOnline) isServerMessage_Payload() {}
@@ -696,6 +730,10 @@ func (*ServerMessage_DirectChatRecv) isServerMessage_Payload() {}
 func (*ServerMessage_MatchReadyCheck) isServerMessage_Payload() {}
 
 func (*ServerMessage_PartyStateUpdated) isServerMessage_Payload() {}
+
+func (*ServerMessage_SessionResumed) isServerMessage_Payload() {}
+
+func (*ServerMessage_PresenceStatusUpdated) isServerMessage_Payload() {}
 
 // Friend Payloads & Events
 type FriendRequestPayload struct {
@@ -1942,6 +1980,118 @@ func (x *ErrorEvent) GetMessage() string {
 	return ""
 }
 
+type SessionResumedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ConnectionId  string                 `protobuf:"bytes,2,opt,name=connection_id,json=connectionId,proto3" json:"connection_id,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionResumedEvent) Reset() {
+	*x = SessionResumedEvent{}
+	mi := &file_proto_social_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionResumedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionResumedEvent) ProtoMessage() {}
+
+func (x *SessionResumedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionResumedEvent.ProtoReflect.Descriptor instead.
+func (*SessionResumedEvent) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *SessionResumedEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SessionResumedEvent) GetConnectionId() string {
+	if x != nil {
+		return x.ConnectionId
+	}
+	return ""
+}
+
+func (x *SessionResumedEvent) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type PresenceStatusUpdatedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PresenceStatusUpdatedEvent) Reset() {
+	*x = PresenceStatusUpdatedEvent{}
+	mi := &file_proto_social_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PresenceStatusUpdatedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PresenceStatusUpdatedEvent) ProtoMessage() {}
+
+func (x *PresenceStatusUpdatedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PresenceStatusUpdatedEvent.ProtoReflect.Descriptor instead.
+func (*PresenceStatusUpdatedEvent) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *PresenceStatusUpdatedEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PresenceStatusUpdatedEvent) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 var File_proto_social_proto protoreflect.FileDescriptor
 
 const file_proto_social_proto_rawDesc = "" +
@@ -1965,7 +2115,8 @@ const file_proto_social_proto_rawDesc = "" +
 	"\vdirect_chat\x18\v \x01(\v2\x19.social.DirectChatPayloadH\x00R\n" +
 	"directChat\x12?\n" +
 	"\fmatch_accept\x18\f \x01(\v2\x1a.social.MatchAcceptPayloadH\x00R\vmatchAcceptB\t\n" +
-	"\apayload\"\x96\t\n" +
+	"\apayload\"\xbc\n" +
+	"\n" +
 	"\rServerMessage\x12'\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x13.social.MessageTypeR\x04type\x12\x0e\n" +
 	"\x02ts\x18\x02 \x01(\x03R\x02ts\x12*\n" +
@@ -1984,7 +2135,9 @@ const file_proto_social_proto_rawDesc = "" +
 	"\x0fparty_chat_recv\x18\x0e \x01(\v2\x1e.social.PartyChatReceivedEventH\x00R\rpartyChatRecv\x12K\n" +
 	"\x10direct_chat_recv\x18\x0f \x01(\v2\x1f.social.DirectChatReceivedEventH\x00R\x0edirectChatRecv\x12J\n" +
 	"\x11match_ready_check\x18\x10 \x01(\v2\x1c.social.MatchReadyCheckEventH\x00R\x0fmatchReadyCheck\x12P\n" +
-	"\x13party_state_updated\x18\x11 \x01(\v2\x1e.social.PartyStateUpdatedEventH\x00R\x11partyStateUpdatedB\t\n" +
+	"\x13party_state_updated\x18\x11 \x01(\v2\x1e.social.PartyStateUpdatedEventH\x00R\x11partyStateUpdated\x12F\n" +
+	"\x0fsession_resumed\x18\x12 \x01(\v2\x1b.social.SessionResumedEventH\x00R\x0esessionResumed\x12\\\n" +
+	"\x17presence_status_updated\x18\x13 \x01(\v2\".social.PresenceStatusUpdatedEventH\x00R\x15presenceStatusUpdatedB\t\n" +
 	"\apayload\"4\n" +
 	"\x14FriendRequestPayload\x12\x1c\n" +
 	"\n" +
@@ -2061,7 +2214,14 @@ const file_proto_social_proto_rawDesc = "" +
 	"\x0eactivity_state\x18\x02 \x01(\tR\ractivityState\"&\n" +
 	"\n" +
 	"ErrorEvent\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage*\xc3\x04\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"k\n" +
+	"\x13SessionResumedEvent\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12#\n" +
+	"\rconnection_id\x18\x02 \x01(\tR\fconnectionId\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\"M\n" +
+	"\x1aPresenceStatusUpdatedEvent\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status*\xf5\x04\n" +
 	"\vMessageType\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x12\n" +
 	"\x0eFRIEND_REQUEST\x10\x01\x12\x11\n" +
@@ -2094,7 +2254,9 @@ const file_proto_social_proto_rawDesc = "" +
 	"\x11MATCH_READY_CHECK\x10\x19\x12\x17\n" +
 	"\x13PARTY_STATE_UPDATED\x10\x1a\x12\b\n" +
 	"\x04PONG\x10\x1b\x12\t\n" +
-	"\x05ERROR\x10\x1cBCZAgithub.com/sahbadal/multiplayer-backend-platform/pb/social;socialb\x06proto3"
+	"\x05ERROR\x10\x1c\x12\x13\n" +
+	"\x0fSESSION_RESUMED\x10\x1d\x12\x1b\n" +
+	"\x17PRESENCE_STATUS_UPDATED\x10\x1eBCZAgithub.com/sahbadal/multiplayer-backend-platform/pb/social;socialb\x06proto3"
 
 var (
 	file_proto_social_proto_rawDescOnce sync.Once
@@ -2109,7 +2271,7 @@ func file_proto_social_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_social_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_social_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_proto_social_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_proto_social_proto_goTypes = []any{
 	(MessageType)(0),                   // 0: social.MessageType
 	(*ClientMessage)(nil),              // 1: social.ClientMessage
@@ -2140,6 +2302,8 @@ var file_proto_social_proto_goTypes = []any{
 	(*MatchReadyCheckEvent)(nil),       // 26: social.MatchReadyCheckEvent
 	(*PartyStateUpdatedEvent)(nil),     // 27: social.PartyStateUpdatedEvent
 	(*ErrorEvent)(nil),                 // 28: social.ErrorEvent
+	(*SessionResumedEvent)(nil),        // 29: social.SessionResumedEvent
+	(*PresenceStatusUpdatedEvent)(nil), // 30: social.PresenceStatusUpdatedEvent
 }
 var file_proto_social_proto_depIdxs = []int32{
 	0,  // 0: social.ClientMessage.type:type_name -> social.MessageType
@@ -2170,11 +2334,13 @@ var file_proto_social_proto_depIdxs = []int32{
 	24, // 25: social.ServerMessage.direct_chat_recv:type_name -> social.DirectChatReceivedEvent
 	26, // 26: social.ServerMessage.match_ready_check:type_name -> social.MatchReadyCheckEvent
 	27, // 27: social.ServerMessage.party_state_updated:type_name -> social.PartyStateUpdatedEvent
-	28, // [28:28] is the sub-list for method output_type
-	28, // [28:28] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	29, // 28: social.ServerMessage.session_resumed:type_name -> social.SessionResumedEvent
+	30, // 29: social.ServerMessage.presence_status_updated:type_name -> social.PresenceStatusUpdatedEvent
+	30, // [30:30] is the sub-list for method output_type
+	30, // [30:30] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_proto_social_proto_init() }
@@ -2211,6 +2377,8 @@ func file_proto_social_proto_init() {
 		(*ServerMessage_DirectChatRecv)(nil),
 		(*ServerMessage_MatchReadyCheck)(nil),
 		(*ServerMessage_PartyStateUpdated)(nil),
+		(*ServerMessage_SessionResumed)(nil),
+		(*ServerMessage_PresenceStatusUpdated)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2218,7 +2386,7 @@ func file_proto_social_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_social_proto_rawDesc), len(file_proto_social_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   28,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

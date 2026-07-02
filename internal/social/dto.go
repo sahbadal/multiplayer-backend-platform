@@ -152,3 +152,14 @@ type MatchQueuedEvent struct {
 	AlreadyQueued bool   `json:"alreadyQueued"`
 	QueueSize     int64  `json:"queueSize"`
 }
+
+type SessionResumedEvent struct {
+	UserID       string `json:"userId"`
+	ConnectionID string `json:"connectionId"`
+	Status       string `json:"status"`
+}
+
+type PresenceStatusUpdatedEvent struct {
+	UserID string `json:"userId"`
+	Status string `json:"status"`
+}

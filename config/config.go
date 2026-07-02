@@ -89,6 +89,8 @@ type Config struct {
 	WSWriteTimeout   time.Duration
 	WSPingInterval   time.Duration
 	WSPresenceTTL    time.Duration
+	SocialServerID   string
+	WSReconnectGrace time.Duration
 
 	// WebSocket Rate Limit
 	WSConnectRateLimit  int
@@ -201,6 +203,8 @@ func Load() (*Config, error) {
 		WSWriteTimeout:   getEnvDuration("WS_WRITE_TIMEOUT", 10*time.Second),
 		WSPingInterval:   getEnvDuration("WS_PING_INTERVAL", 30*time.Second),
 		WSPresenceTTL:    getEnvDuration("WS_PRESENCE_TTL", 90*time.Second),
+		SocialServerID:   getEnv("SOCIAL_SERVER_ID", "social-local"),
+		WSReconnectGrace: getEnvDuration("WS_RECONNECT_GRACE", 30*time.Second),
 
 		// WebSocket Rate Limit
 		WSConnectRateLimit:  getEnvIntStd("WS_CONNECT_RATE_LIMIT", 10),

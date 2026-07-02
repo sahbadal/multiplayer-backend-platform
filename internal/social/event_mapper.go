@@ -35,10 +35,12 @@ var protoTypeToString = map[pb.MessageType]string{
 	pb.MessageType_PARTY_DECLINED:        EventPartyDeclined,
 	pb.MessageType_PARTY_LEADER_CHANGED:  EventPartyLeaderChanged,
 
-	pb.MessageType_PARTY_CHAT_RECEIVED:  EventPartyChatRecv,
-	pb.MessageType_DIRECT_CHAT_RECEIVED: EventDirectChatRecv,
-	pb.MessageType_MATCH_READY_CHECK:    EventMatchReadyCheck,
-	pb.MessageType_PARTY_STATE_UPDATED:  EventPartyStateUpd,
+	pb.MessageType_PARTY_CHAT_RECEIVED:     EventPartyChatRecv,
+	pb.MessageType_DIRECT_CHAT_RECEIVED:    EventDirectChatRecv,
+	pb.MessageType_MATCH_READY_CHECK:       EventMatchReadyCheck,
+	pb.MessageType_PARTY_STATE_UPDATED:     EventPartyStateUpd,
+	pb.MessageType_SESSION_RESUMED:         EventSessionResumed,
+	pb.MessageType_PRESENCE_STATUS_UPDATED: EventPresenceStatusUpdated,
 
 	pb.MessageType_PONG:  EventPong,
 	pb.MessageType_ERROR: EventError,

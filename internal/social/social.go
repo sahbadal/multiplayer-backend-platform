@@ -32,6 +32,34 @@ func NewSocialHandler(hub *Hub, pubsub *PubSubService, presence *PresenceStore, 
 	}
 }
 
+func (s *SocialHandler) publishPresenceStatus(ctx context.Context, userID string, status string) {
+	event := NewOutgoing(EventPresenceStatusUpdated, PresenceStatusUpdatedEvent{
+		UserID: userID,
+		Status: status,
+	})
+
+	if !s.hub.SendToUser(ctx, userID, event) {
+		if err := s.pubsub.PublishToUser(ctx, userID, event); err != nil {
+			slog.WarnContext(ctx, "publish self presence status failed",
+				"userID", userID,
+				"status", status,
+				"err", err,
+			)
+		}
+	}
+
+	friendIDs, err := s.repo.GetFriendIDs(ctx, userID)
+	if err != nil {
+		slog.WarnContext(ctx, "get friends for presence status failed",
+			"userID", userID,
+			"err", err,
+		)
+		return
+	}
+
+	NotifyFriendsOnline(ctx, s.hub, s.pubsub, friendIDs, event)
+}
+
 func (s *SocialHandler) HandleFriendRequest(ctx context.Context, sender *Client, raw json.RawMessage) {
 	var payload FriendRequestPayload
 	if err := json.Unmarshal(raw, &payload); err != nil || payload.ToUserID == "" {
@@ -194,6 +222,16 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		return
 	}
 
+	if err := s.presence.UpdateStatus(ctx, client.UserID, PresenceStatusQueueing); err != nil {
+		slog.WarnContext(ctx, "presence status update failed",
+			"userID", client.UserID,
+			"status", PresenceStatusQueueing,
+			"err", err,
+		)
+	} else {
+		s.publishPresenceStatus(ctx, client.UserID, PresenceStatusQueueing)
+	}
+
 	client.Send(NewOutgoing(EventMatchQueued, MatchQueuedEvent{
 		Mode:          payload.Mode,
 		Region:        payload.Region,
@@ -217,6 +255,16 @@ func (s *SocialHandler) HandleMatchQueueLeave(ctx context.Context, client *Clien
 		slog.ErrorContext(ctx, "match queue leave failed", "userID", client.UserID, "err", err)
 		client.SendError("failed to leave matchmaking queue")
 		return
+	}
+
+	if err := s.presence.UpdateStatus(ctx, client.UserID, PresenceStatusOnline); err != nil {
+		slog.WarnContext(ctx, "presence status update failed",
+			"userID", client.UserID,
+			"status", PresenceStatusOnline,
+			"err", err,
+		)
+	} else {
+		s.publishPresenceStatus(ctx, client.UserID, PresenceStatusOnline)
 	}
 
 	client.Send(NewOutgoing("match.queue_left", map[string]string{

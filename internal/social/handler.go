@@ -5,8 +5,10 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/coder/websocket"
+	"github.com/google/uuid"
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/utils"
@@ -65,31 +67,95 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	bgCtx := context.Background()
 
-	// Mark the user as online in presence storage.
-	if err := h.presence.SetOnline(bgCtx, userID); err != nil {
-		slog.ErrorContext(bgCtx, "set online failed", "userID", userID, "err", err)
+	connectionID := uuid.NewString()
+
+	session := NewPresenceSession(
+		userID,
+		connectionID,
+		h.cfg.SocialServerID,
+	)
+
+	_, existedBeforeConnect, err := h.presence.GetSession(bgCtx, userID)
+	if err != nil {
+		slog.WarnContext(bgCtx, "get previous presence session failed",
+			"userID", userID,
+			"err", err,
+		)
 	}
+
+	// Mark the user as online in presence storage.
+	if err := h.presence.SetSession(bgCtx, session); err != nil {
+		slog.ErrorContext(bgCtx, "set presence session failed", "userID", userID, "connectionID", connectionID, "serverID", h.cfg.SocialServerID, "err", err)
+	}
+	slog.InfoContext(bgCtx, "presence session created",
+		"userID", userID,
+		"connectionID", connectionID,
+		"serverID", h.cfg.SocialServerID,
+	)
+
+	if existedBeforeConnect {
+		client.Send(NewOutgoing(EventSessionResumed, SessionResumedEvent{
+			UserID:       userID,
+			ConnectionID: connectionID,
+			Status:       session.Status,
+		}))
+	}
+
 	go h.notifyFriendsOnline(bgCtx, client)
 
 	// Cleanup logic when the client disconnects.
 	go func() {
 		<-client.Done()
 
-		offlineCtx, cancel := context.WithTimeout(context.Background(), h.cfg.StartupTimeout)
+		// Context must live longer than the grace timer so delayed cleanup can run.
+		cleanupTimeout := h.cfg.WSReconnectGrace + h.cfg.ShutdownTimeout
+		offlineCtx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
 		defer cancel()
 
-		if err := h.presence.SetOffline(offlineCtx, userID); err != nil {
-			slog.ErrorContext(offlineCtx, "set offline failed", "userID", userID, "err", err)
+		graceTimer := time.NewTimer(h.cfg.WSReconnectGrace)
+		defer graceTimer.Stop()
+
+		select {
+		case <-graceTimer.C:
+			if h.hub.IsConnected(userID) {
+				slog.InfoContext(offlineCtx, "user reconnected during grace window, skipping offline cleanup",
+					"userID", userID,
+				)
+				return
+			}
+
+			currentSession, exists, err := h.presence.GetSession(offlineCtx, userID)
+			if err != nil {
+				slog.WarnContext(offlineCtx, "failed to verify current presence session before offline cleanup",
+					"userID", userID,
+					"err", err,
+				)
+			} else if exists && currentSession.ConnectionID != "" && currentSession.ConnectionID != connectionID {
+				slog.InfoContext(offlineCtx, "stale disconnect cleanup skipped, newer session active",
+					"userID", userID,
+					"oldConnectionID", connectionID,
+					"newConnectionID", currentSession.ConnectionID,
+				)
+				return
+			}
+
+			if err := h.presence.SetOffline(offlineCtx, userID); err != nil {
+				slog.ErrorContext(offlineCtx, "set offline failed", "userID", userID, "err", err)
+			}
+
+			if err := h.matchmaker.LeaveAllQueues(offlineCtx, userID); err != nil {
+				slog.WarnContext(offlineCtx, "leave all matchmaking queues failed",
+					"userID", userID,
+					"err", err,
+				)
+			}
+
+			h.notifyFriendsOffline(offlineCtx, client)
+
+		case <-offlineCtx.Done():
+			return
 		}
 
-		if err := h.matchmaker.LeaveAllQueues(offlineCtx, userID); err != nil {
-			slog.WarnContext(offlineCtx, "leave all matchmaking queues failed",
-				"userID", userID,
-				"err", err,
-			)
-		}
-
-		h.notifyFriendsOffline(offlineCtx, client)
 	}()
 
 	// Block here until the client disconnects.
