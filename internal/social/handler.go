@@ -59,6 +59,8 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	conn.SetReadLimit(32 * 1024) // 32KB max per message
+
 	authHeader := r.Header.Get("Authorization")
 	accessToken := strings.TrimPrefix(authHeader, "Bearer ")
 

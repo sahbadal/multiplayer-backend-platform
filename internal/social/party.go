@@ -54,6 +54,13 @@ func (p *PartyHandler) HandlePartyInvite(ctx context.Context, sender *Client, ra
 		}
 	}
 
+	// Invite row persist karo taaki join pe verify kar sakein
+	if err := p.repo.InsertPartyInvite(ctx, partyID, sender.UserID, payload.ToUserID); err != nil {
+		slog.ErrorContext(ctx, "insert party invite failed", "err", err)
+		sender.SendError("failed to create invite")
+		return
+	}
+
 	// Build the outgoing party invite event
 	event := NewOutgoing(EventPartyInviteRecv, PartyInviteReceivedEvent{
 		PartyID:    partyID,
@@ -76,11 +83,28 @@ func (p *PartyHandler) HandlePartyJoin(ctx context.Context, client *Client, raw 
 		return
 	}
 
+	// Verify pending invite exists before allowing join
+	hasInvite, err := p.repo.HasPendingInvite(ctx, payload.PartyID, client.UserID)
+	if err != nil {
+		slog.ErrorContext(ctx, "invite check failed", "err", err)
+		client.SendError("failed to verify invite")
+		return
+	}
+	if !hasInvite {
+		client.SendError("no pending invite for this party")
+		return
+	}
+
 	// Add the client to the requested party
 	if err := p.repo.AddPartyMember(ctx, payload.PartyID, client.UserID); err != nil {
 		slog.ErrorContext(ctx, "add party member failed", "err", err)
 		client.SendError("failed to join party")
 		return
+	}
+
+	// Mark invite as used so it cannot be replayed
+	if err := p.repo.ConsumePartyInvite(ctx, payload.PartyID, client.UserID); err != nil {
+		slog.WarnContext(ctx, "consume invite failed", "err", err)
 	}
 
 	// Retrieve the updated member list for the party

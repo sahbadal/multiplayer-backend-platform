@@ -12,7 +12,7 @@ const (
 
 	acceptFriendRequest = `
 		UPDATE friends SET status = 'accepted'
-		WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)
+		WHERE ((user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1))
 		AND status = 'pending'`
 
 	replicateFriendAccept = `
@@ -23,7 +23,7 @@ const (
 
 	declineFriendRequest = `
 		DELETE FROM friends
-		WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)
+		WHERE ((user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1))
 		AND status = 'pending'`
 
 	createParty = `
@@ -61,4 +61,26 @@ const (
 	updatePartyState = `
 		UPDATE parties SET status = $1, updated_at = NOW()
 		WHERE id = $2`
+
+	insertPartyInvite = `
+        INSERT INTO party_invites (party_id, invited_by, invited_user_id)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (party_id, invited_user_id) DO NOTHING`
+
+	checkPartyInvite = `
+        SELECT EXISTS(
+            SELECT 1 FROM party_invites
+            WHERE party_id = $1 AND invited_user_id = $2 AND status = 'pending'
+        )`
+
+	consumePartyInvite = `
+        UPDATE party_invites
+        SET status = 'accepted'
+        WHERE party_id = $1 AND invited_user_id = $2`
+
+	checkAreFriends = `
+        SELECT EXISTS(
+            SELECT 1 FROM friends
+            WHERE user_id = $1 AND friend_id = $2 AND status = 'accepted'
+        )`
 )

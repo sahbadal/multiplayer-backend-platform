@@ -44,15 +44,6 @@ func (p *PresenceStore) GetSession(ctx context.Context, userID string) (Presence
 		return PresenceSession{}, false, nil
 	}
 
-	if val == "1" {
-		return PresenceSession{
-			UserID:          userID,
-			Status:          PresenceStatusOnline,
-			ConnectedAt:     time.Now().UnixMilli(),
-			LastHeartbeatAt: time.Now().UnixMilli(),
-		}, true, nil
-	}
-
 	var session PresenceSession
 	if err := json.Unmarshal([]byte(val), &session); err != nil {
 		return PresenceSession{}, false, err
@@ -111,7 +102,7 @@ func (p *PresenceStore) UpdateStatus(ctx context.Context, userID string, status 
 
 // Valkey "key not found" error check
 func isNotFound(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "nil")
+	return err != nil && strings.Contains(err.Error(), "valkey nil")
 }
 
 func (p *PresenceStore) GetOnlineFriends(ctx context.Context, friendIDs []string) ([]string, error) {

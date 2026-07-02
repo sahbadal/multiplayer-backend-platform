@@ -148,3 +148,13 @@ CREATE TABLE IF NOT EXISTS match_results (
     player_count INT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE party_invites (
+    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    party_id         UUID NOT NULL REFERENCES parties(id) ON DELETE CASCADE,
+    invited_by       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    invited_user_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status           TEXT NOT NULL DEFAULT 'pending',
+    created_at       TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (party_id, invited_user_id)
+);

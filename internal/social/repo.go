@@ -23,6 +23,10 @@ type WSRepository interface {
 	GetPartyLeader(ctx context.Context, partyID string) (string, error)
 	UpdatePartyLeader(ctx context.Context, partyID, newLeaderID string) error
 	UpdatePartyState(ctx context.Context, partyID, state string) error
+	AreFriends(ctx context.Context, userID1, userID2 string) (bool, error)
+	InsertPartyInvite(ctx context.Context, partyID, invitedBy, invitedUserID string) error
+	HasPendingInvite(ctx context.Context, partyID, userID string) (bool, error)
+	ConsumePartyInvite(ctx context.Context, partyID, userID string) error
 }
 
 // postgresWSRepository — concrete implementation
@@ -152,5 +156,31 @@ func (r *postgresWSRepository) DisbandParty(ctx context.Context, partyID string)
 // UpdatePartyState changes the lobby state ("idle", "searching", "playing")
 func (r *postgresWSRepository) UpdatePartyState(ctx context.Context, partyID, state string) error {
 	_, err := r.db.Exec(ctx, updatePartyState, state, partyID) //
+	return err
+}
+
+// AreFriends checks whether two users have an accepted friendship.
+func (r *postgresWSRepository) AreFriends(ctx context.Context, userID1, userID2 string) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, checkAreFriends, userID1, userID2).Scan(&exists)
+	return exists, err
+}
+
+// InsertPartyInvite records that a user was invited to a party.
+func (r *postgresWSRepository) InsertPartyInvite(ctx context.Context, partyID, invitedBy, invitedUserID string) error {
+	_, err := r.db.Exec(ctx, insertPartyInvite, partyID, invitedBy, invitedUserID)
+	return err
+}
+
+// HasPendingInvite checks whether a user has a pending invite to a party.
+func (r *postgresWSRepository) HasPendingInvite(ctx context.Context, partyID, userID string) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, checkPartyInvite, partyID, userID).Scan(&exists)
+	return exists, err
+}
+
+// ConsumePartyInvite marks an invite as accepted so it cannot be reused.
+func (r *postgresWSRepository) ConsumePartyInvite(ctx context.Context, partyID, userID string) error {
+	_, err := r.db.Exec(ctx, consumePartyInvite, partyID, userID)
 	return err
 }

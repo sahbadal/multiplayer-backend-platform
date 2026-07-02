@@ -179,6 +179,18 @@ func (s *SocialHandler) HandleDirectChat(ctx context.Context, client *Client, ra
 		return
 	}
 
+	// Only friends can send direct messages to each other
+	friends, err := s.repo.AreFriends(ctx, client.UserID, payload.TargetUserID)
+	if err != nil {
+		slog.ErrorContext(ctx, "friends check failed", "err", err)
+		client.SendError("failed to verify friendship")
+		return
+	}
+	if !friends {
+		client.SendError("can only send direct messages to friends")
+		return
+	}
+
 	event := NewOutgoing(EventDirectChatRecv, DirectChatReceivedEvent{
 		SenderID:  client.UserID,
 		Message:   payload.Message,

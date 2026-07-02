@@ -721,6 +721,14 @@ func TestSocial_HandleDirectChat_DeliversToTarget(t *testing.T) {
 	hub.Register(ctx, senderClient)
 	hub.Register(ctx, targetClient)
 
+	if err := repo.InsertFriendRequest(ctx, sender, target); err != nil {
+		t.Fatalf("InsertFriendRequest failed: %v", err)
+	}
+
+	if err := repo.AcceptFriendRequest(ctx, sender, target); err != nil {
+		t.Fatalf("AcceptFriendRequest failed: %v", err)
+	}
+
 	payload, _ := json.Marshal(DirectChatPayload{TargetUserID: target, Message: "hey"})
 	handler.HandleDirectChat(ctx, senderClient, payload)
 
