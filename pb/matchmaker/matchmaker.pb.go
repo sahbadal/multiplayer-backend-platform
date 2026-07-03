@@ -22,13 +22,15 @@ const (
 )
 
 type JoinQueueRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Mode          string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
-	SkillRating   float64                `protobuf:"fixed64,3,opt,name=skill_rating,json=skillRating,proto3" json:"skill_rating,omitempty"`
-	Region        string                 `protobuf:"bytes,4,opt,name=region,proto3" json:"region,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Mode           string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
+	SkillRating    float64                `protobuf:"fixed64,3,opt,name=skill_rating,json=skillRating,proto3" json:"skill_rating,omitempty"`
+	Region         string                 `protobuf:"bytes,4,opt,name=region,proto3" json:"region,omitempty"`
+	PartyId        string                 `protobuf:"bytes,5,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
+	PartyMemberIds []string               `protobuf:"bytes,6,rep,name=party_member_ids,json=partyMemberIds,proto3" json:"party_member_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *JoinQueueRequest) Reset() {
@@ -89,6 +91,20 @@ func (x *JoinQueueRequest) GetRegion() string {
 	return ""
 }
 
+func (x *JoinQueueRequest) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
+	}
+	return ""
+}
+
+func (x *JoinQueueRequest) GetPartyMemberIds() []string {
+	if x != nil {
+		return x.PartyMemberIds
+	}
+	return nil
+}
+
 type JoinQueueResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AlreadyQueued bool                   `protobuf:"varint,1,opt,name=already_queued,json=alreadyQueued,proto3" json:"already_queued,omitempty"`
@@ -142,12 +158,14 @@ func (x *JoinQueueResponse) GetQueueSize() int64 {
 }
 
 type LeaveQueueRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Mode          string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
-	Region        string                 `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Mode           string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
+	Region         string                 `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
+	PartyId        string                 `protobuf:"bytes,4,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
+	PartyMemberIds []string               `protobuf:"bytes,5,rep,name=party_member_ids,json=partyMemberIds,proto3" json:"party_member_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *LeaveQueueRequest) Reset() {
@@ -199,6 +217,20 @@ func (x *LeaveQueueRequest) GetRegion() string {
 		return x.Region
 	}
 	return ""
+}
+
+func (x *LeaveQueueRequest) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
+	}
+	return ""
+}
+
+func (x *LeaveQueueRequest) GetPartyMemberIds() []string {
+	if x != nil {
+		return x.PartyMemberIds
+	}
+	return nil
 }
 
 type LeaveQueueResponse struct {
@@ -338,20 +370,24 @@ var File_proto_matchmaker_proto protoreflect.FileDescriptor
 const file_proto_matchmaker_proto_rawDesc = "" +
 	"\n" +
 	"\x16proto/matchmaker.proto\x12\n" +
-	"matchmaker\"z\n" +
+	"matchmaker\"\xbf\x01\n" +
 	"\x10JoinQueueRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12!\n" +
 	"\fskill_rating\x18\x03 \x01(\x01R\vskillRating\x12\x16\n" +
-	"\x06region\x18\x04 \x01(\tR\x06region\"Y\n" +
+	"\x06region\x18\x04 \x01(\tR\x06region\x12\x19\n" +
+	"\bparty_id\x18\x05 \x01(\tR\apartyId\x12(\n" +
+	"\x10party_member_ids\x18\x06 \x03(\tR\x0epartyMemberIds\"Y\n" +
 	"\x11JoinQueueResponse\x12%\n" +
 	"\x0ealready_queued\x18\x01 \x01(\bR\ralreadyQueued\x12\x1d\n" +
 	"\n" +
-	"queue_size\x18\x02 \x01(\x03R\tqueueSize\"X\n" +
+	"queue_size\x18\x02 \x01(\x03R\tqueueSize\"\x9d\x01\n" +
 	"\x11LeaveQueueRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x16\n" +
-	"\x06region\x18\x03 \x01(\tR\x06region\".\n" +
+	"\x06region\x18\x03 \x01(\tR\x06region\x12\x19\n" +
+	"\bparty_id\x18\x04 \x01(\tR\apartyId\x12(\n" +
+	"\x10party_member_ids\x18\x05 \x03(\tR\x0epartyMemberIds\".\n" +
 	"\x12LeaveQueueResponse\x12\x18\n" +
 	"\aremoved\x18\x01 \x01(\bR\aremoved\"0\n" +
 	"\x15LeaveAllQueuesRequest\x12\x17\n" +

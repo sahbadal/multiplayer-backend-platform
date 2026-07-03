@@ -52,6 +52,8 @@ func (p *PartyHandler) HandlePartyInvite(ctx context.Context, sender *Client, ra
 			sender.SendError("failed to setup party")
 			return
 		}
+
+		p.updateAndBroadcastPartyState(ctx, partyID, PartyStateIdle)
 	}
 
 	// Invite row persist karo taaki join pe verify kar sakein
@@ -208,6 +210,9 @@ func (p *PartyHandler) HandlePartyLeave(ctx context.Context, client *Client, raw
 		p.broadcastToParty(ctx, members, leaderEvent)
 		slog.InfoContext(ctx, "leadership transferred", "partyID", payload.PartyID, "newLeader", newLeaderID)
 	}
+	if len(members) > 0 {
+		p.updateAndBroadcastPartyState(ctx, payload.PartyID, PartyStateIdle)
+	}
 }
 
 func (p *PartyHandler) HandlePartyDisband(ctx context.Context, client *Client, raw json.RawMessage) {
@@ -242,6 +247,41 @@ func (p *PartyHandler) HandlePartyDisband(ctx context.Context, client *Client, r
 
 	// Notify former members that the party has been disbanded
 	event := NewOutgoing(EventPartyDisbanded, PartyDisbandedEvent{PartyID: payload.PartyID})
+	p.broadcastToParty(ctx, members, event)
+}
+
+func (p *PartyHandler) updateAndBroadcastPartyState(ctx context.Context, partyID string, state string) {
+	if !IsValidPartyState(state) {
+		slog.WarnContext(ctx, "invalid party state ignored",
+			"partyID", partyID,
+			"state", state,
+		)
+		return
+	}
+
+	if err := p.repo.UpdatePartyState(ctx, partyID, state); err != nil {
+		slog.ErrorContext(ctx, "update party state failed",
+			"partyID", partyID,
+			"state", state,
+			"err", err,
+		)
+		return
+	}
+
+	members, err := p.repo.GetPartyMembers(ctx, partyID)
+	if err != nil {
+		slog.ErrorContext(ctx, "get party members for state broadcast failed",
+			"partyID", partyID,
+			"err", err,
+		)
+		return
+	}
+
+	event := NewOutgoing(EventPartyStateUpd, PartyStateUpdatedEvent{
+		PartyID:       partyID,
+		ActivityState: state,
+	})
+
 	p.broadcastToParty(ctx, members, event)
 }
 

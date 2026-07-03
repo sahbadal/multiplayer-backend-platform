@@ -60,6 +60,41 @@ func (s *SocialHandler) publishPresenceStatus(ctx context.Context, userID string
 	NotifyFriendsOnline(ctx, s.hub, s.pubsub, friendIDs, event)
 }
 
+func (s *SocialHandler) updateAndBroadcastPartyState(ctx context.Context, partyID string, state string) {
+	if partyID == "" {
+		return
+	}
+
+	if !IsValidPartyState(state) {
+		slog.WarnContext(ctx, "invalid party state ignored", "partyID", partyID, "state", state)
+		return
+	}
+
+	if err := s.repo.UpdatePartyState(ctx, partyID, state); err != nil {
+		slog.ErrorContext(ctx, "update party state failed", "partyID", partyID, "state", state, "err", err)
+		return
+	}
+
+	members, err := s.repo.GetPartyMembers(ctx, partyID)
+	if err != nil {
+		slog.ErrorContext(ctx, "get party members failed", "partyID", partyID, "err", err)
+		return
+	}
+
+	event := NewOutgoing(EventPartyStateUpd, PartyStateUpdatedEvent{
+		PartyID:       partyID,
+		ActivityState: state,
+	})
+
+	for _, uid := range members {
+		if !s.hub.SendToUser(ctx, uid, event) {
+			if err := s.pubsub.PublishToUser(ctx, uid, event); err != nil {
+				slog.WarnContext(ctx, "publish party state failed", "userID", uid, "err", err)
+			}
+		}
+	}
+}
+
 func (s *SocialHandler) HandleFriendRequest(ctx context.Context, sender *Client, raw json.RawMessage) {
 	var payload FriendRequestPayload
 	if err := json.Unmarshal(raw, &payload); err != nil || payload.ToUserID == "" {
@@ -216,6 +251,27 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		payload.Region = "local"
 	}
 
+	partyID, err := s.repo.GetUserCurrentParty(ctx, client.UserID)
+	if err != nil {
+		slog.ErrorContext(ctx, "get current party failed", "userID", client.UserID, "err", err)
+		client.SendError("failed to check party status")
+		return
+	}
+
+	if partyID != "" {
+		leaderID, err := s.repo.GetPartyLeader(ctx, partyID)
+		if err != nil {
+			slog.ErrorContext(ctx, "get party leader failed", "partyID", partyID, "err", err)
+			client.SendError("failed to check party leader")
+			return
+		}
+
+		if leaderID != client.UserID {
+			client.SendError("only party leader can start matchmaking")
+			return
+		}
+	}
+
 	stats, err := s.profile.GetMatchmakingStats(ctx, client.AccessToken)
 	if err != nil {
 		client.SendError("failed to load matchmaking stats")
@@ -227,21 +283,38 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		skillRating = stats.RankedMmr
 	}
 
-	alreadyQueued, queueSize, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating)
+	targetUserIDs := []string{client.UserID}
+	if partyID != "" {
+		members, err := s.repo.GetPartyMembers(ctx, partyID)
+		if err != nil {
+			slog.ErrorContext(ctx, "get party members failed", "partyID", partyID, "err", err)
+			client.SendError("failed to load party members")
+			return
+		}
+		targetUserIDs = members
+	}
+
+	alreadyQueued, queueSize, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating, partyID, targetUserIDs)
 	if err != nil {
 		slog.ErrorContext(ctx, "match queue join failed", "userID", client.UserID, "err", err)
 		client.SendError("failed to join matchmaking queue")
 		return
 	}
 
-	if err := s.presence.UpdateStatus(ctx, client.UserID, PresenceStatusQueueing); err != nil {
-		slog.WarnContext(ctx, "presence status update failed",
-			"userID", client.UserID,
-			"status", PresenceStatusQueueing,
-			"err", err,
-		)
-	} else {
-		s.publishPresenceStatus(ctx, client.UserID, PresenceStatusQueueing)
+	for _, userID := range targetUserIDs {
+		if err := s.presence.UpdateStatus(ctx, userID, PresenceStatusQueueing); err != nil {
+			slog.WarnContext(ctx, "presence status update failed",
+				"userID", userID,
+				"status", PresenceStatusQueueing,
+				"err", err,
+			)
+		} else {
+			s.publishPresenceStatus(ctx, userID, PresenceStatusQueueing)
+		}
+	}
+
+	if partyID != "" {
+		s.updateAndBroadcastPartyState(ctx, partyID, PartyStateSearching)
 	}
 
 	client.Send(NewOutgoing(EventMatchQueued, MatchQueuedEvent{
@@ -259,24 +332,75 @@ func (s *SocialHandler) HandleMatchQueueLeave(ctx context.Context, client *Clien
 		return
 	}
 
+	// prevent queue leave after match is already found
+	session, exists, err := s.presence.GetSession(ctx, client.UserID)
+	if err != nil {
+		slog.WarnContext(ctx, "presence session check failed before queue leave",
+			"userID", client.UserID,
+			"err", err,
+		)
+	}
+	if exists && session.Status == PresenceStatusPlaying {
+		client.SendError("match already found, cannot leave queue")
+		return
+	}
+
 	if payload.Region == "" {
 		payload.Region = "local"
 	}
 
-	if err := s.matchmaker.LeaveQueue(ctx, client.UserID, payload.Mode, payload.Region); err != nil {
+	partyID, err := s.repo.GetUserCurrentParty(ctx, client.UserID)
+	if err != nil {
+		slog.ErrorContext(ctx, "get current party failed", "userID", client.UserID, "err", err)
+		client.SendError("failed to check party status")
+		return
+	}
+
+	if partyID != "" {
+		leaderID, err := s.repo.GetPartyLeader(ctx, partyID)
+		if err != nil {
+			slog.ErrorContext(ctx, "get party leader failed", "partyID", partyID, "err", err)
+			client.SendError("failed to check party leader")
+			return
+		}
+
+		if leaderID != client.UserID {
+			client.SendError("only party leader can cancel matchmaking")
+			return
+		}
+	}
+
+	targetUserIDs := []string{client.UserID}
+	if partyID != "" {
+		members, err := s.repo.GetPartyMembers(ctx, partyID)
+		if err != nil {
+			slog.ErrorContext(ctx, "get party members failed", "partyID", partyID, "err", err)
+			client.SendError("failed to load party members")
+			return
+		}
+		targetUserIDs = members
+	}
+
+	if err := s.matchmaker.LeaveQueue(ctx, client.UserID, payload.Mode, payload.Region, partyID, targetUserIDs); err != nil {
 		slog.ErrorContext(ctx, "match queue leave failed", "userID", client.UserID, "err", err)
 		client.SendError("failed to leave matchmaking queue")
 		return
 	}
 
-	if err := s.presence.UpdateStatus(ctx, client.UserID, PresenceStatusOnline); err != nil {
-		slog.WarnContext(ctx, "presence status update failed",
-			"userID", client.UserID,
-			"status", PresenceStatusOnline,
-			"err", err,
-		)
-	} else {
-		s.publishPresenceStatus(ctx, client.UserID, PresenceStatusOnline)
+	for _, userID := range targetUserIDs {
+		if err := s.presence.UpdateStatus(ctx, userID, PresenceStatusOnline); err != nil {
+			slog.WarnContext(ctx, "presence status update failed",
+				"userID", userID,
+				"status", PresenceStatusOnline,
+				"err", err,
+			)
+		} else {
+			s.publishPresenceStatus(ctx, userID, PresenceStatusOnline)
+		}
+	}
+
+	if partyID != "" {
+		s.updateAndBroadcastPartyState(ctx, partyID, PartyStateIdle)
 	}
 
 	client.Send(NewOutgoing("match.queue_left", map[string]string{

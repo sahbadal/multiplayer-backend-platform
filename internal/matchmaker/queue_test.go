@@ -108,7 +108,7 @@ func TestJoinQueue_AddsPlayer(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{})
 
-	alreadyQueued, size, err := svc.JoinQueue(ctx, "user-1", "casual", "local", 1200)
+	alreadyQueued, size, err := svc.JoinQueue(ctx, "user-1", "casual", "local", 1200, "", nil)
 	if err != nil {
 		t.Fatalf("JoinQueue failed: %v", err)
 	}
@@ -120,7 +120,13 @@ func TestJoinQueue_AddsPlayer(t *testing.T) {
 		t.Fatalf("expected queue size 1, got %d", size)
 	}
 
-	score := store.zsets[KeyMatchQueue("casual", "local")]["user-1"]
+	entry := NewSoloQueueEntry("user-1")
+	member, err := entry.MarshalMember()
+	if err != nil {
+		t.Fatalf("marshal member: %v", err)
+	}
+
+	score := store.zsets[KeyMatchQueue("casual", "local")][member]
 	if score != 1200 {
 		t.Fatalf("expected score 1200, got %v", score)
 	}
@@ -131,9 +137,9 @@ func TestJoinQueue_DuplicatePlayer(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{})
 
-	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200)
+	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200, "", nil)
 
-	alreadyQueued, size, err := svc.JoinQueue(ctx, "user-1", "casual", "local", 1300)
+	alreadyQueued, size, err := svc.JoinQueue(ctx, "user-1", "casual", "local", 1300, "", nil)
 	if err != nil {
 		t.Fatalf("JoinQueue duplicate failed: %v", err)
 	}
@@ -145,7 +151,13 @@ func TestJoinQueue_DuplicatePlayer(t *testing.T) {
 		t.Fatalf("expected queue size 1, got %d", size)
 	}
 
-	score := store.zsets[KeyMatchQueue("casual", "local")]["user-1"]
+	entry := NewSoloQueueEntry("user-1")
+	member, err := entry.MarshalMember()
+	if err != nil {
+		t.Fatalf("marshal member: %v", err)
+	}
+
+	score := store.zsets[KeyMatchQueue("casual", "local")][member]
 	if score != 1200 {
 		t.Fatalf("duplicate should not overwrite score, got %v", score)
 	}
@@ -156,13 +168,19 @@ func TestLeaveQueue_RemovesPlayer(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{})
 
-	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200)
+	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200, "", nil)
 
-	if err := svc.LeaveQueue(ctx, "user-1", "casual", "local"); err != nil {
+	if err := svc.LeaveQueue(ctx, "user-1", "casual", "local", "", nil); err != nil {
 		t.Fatalf("LeaveQueue failed: %v", err)
 	}
 
-	exists, _ := store.ZExists(ctx, KeyMatchQueue("casual", "local"), "user-1")
+	entry := NewSoloQueueEntry("user-1")
+	member, err := entry.MarshalMember()
+	if err != nil {
+		t.Fatalf("marshal member: %v", err)
+	}
+
+	exists, _ := store.ZExists(ctx, KeyMatchQueue("casual", "local"), member)
 	if exists {
 		t.Fatal("expected user removed from queue")
 	}
@@ -173,7 +191,7 @@ func TestTryMatch_NotEnoughPlayers(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{})
 
-	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200)
+	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200, "", nil)
 
 	svc.tryMatch(ctx, "casual", "local")
 
@@ -187,8 +205,8 @@ func TestTryMatch_CreatesMatchAndPublishesEvent(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{})
 
-	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200)
-	_, _, _ = svc.JoinQueue(ctx, "user-2", "casual", "local", 1250)
+	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200, "", nil)
+	_, _, _ = svc.JoinQueue(ctx, "user-2", "casual", "local", 1250, "", nil)
 
 	svc.tryMatch(ctx, "casual", "local")
 
@@ -224,8 +242,8 @@ func TestTryMatch_RespectsSkillDifference(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{})
 
-	_, _, _ = svc.JoinQueue(ctx, "user-low", "casual", "local", 1000)
-	_, _, _ = svc.JoinQueue(ctx, "user-high", "casual", "local", 1500)
+	_, _, _ = svc.JoinQueue(ctx, "user-low", "casual", "local", 1000, "", nil)
+	_, _, _ = svc.JoinQueue(ctx, "user-high", "casual", "local", 1500, "", nil)
 
 	svc.tryMatch(ctx, "casual", "local")
 
@@ -243,17 +261,26 @@ func TestTryMatch_RequeuesOriginalScoresOnProvisionFailure(t *testing.T) {
 	store := newFakeStore()
 	svc := testService(store, &fakeProvisioner{fail: true})
 
-	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200)
-	_, _, _ = svc.JoinQueue(ctx, "user-2", "casual", "local", 1250)
+	_, _, _ = svc.JoinQueue(ctx, "user-1", "casual", "local", 1200, "", nil)
+	_, _, _ = svc.JoinQueue(ctx, "user-2", "casual", "local", 1250, "", nil)
 
 	svc.tryMatch(ctx, "casual", "local")
 
 	queue := store.zsets[KeyMatchQueue("casual", "local")]
 
-	if queue["user-1"] != 1200 {
+	entry1 := NewSoloQueueEntry("user-1")
+	member1, err := entry1.MarshalMember()
+	if err != nil {
+		t.Fatalf("marshal member1: %v", err)
+	}
+
+	entry2 := NewSoloQueueEntry("user-2")
+	member2, err := entry2.MarshalMember()
+
+	if queue[member1] != 1200 {
 		t.Fatalf("expected user-1 original score 1200, got %v", queue["user-1"])
 	}
-	if queue["user-2"] != 1250 {
+	if queue[member2] != 1250 {
 		t.Fatalf("expected user-2 original score 1250, got %v", queue["user-2"])
 	}
 	if len(store.published) != 0 {

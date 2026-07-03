@@ -36,15 +36,17 @@ func NewMatchmakerClient(cfg *config.Config) (*MatchmakerClient, error) {
 	}, nil
 }
 
-func (m *MatchmakerClient) JoinQueue(ctx context.Context, userID, mode, region string, skillRating float64) (bool, int64, error) {
+func (m *MatchmakerClient) JoinQueue(ctx context.Context, userID, mode, region string, skillRating float64, partyID string, partyMemberIDs []string) (bool, int64, error) {
 	callCtx, cancel := context.WithTimeout(ctx, m.timeout)
 	defer cancel()
 
 	res, err := m.client.JoinQueue(callCtx, &pb.JoinQueueRequest{
-		UserId:      userID,
-		Mode:        mode,
-		Region:      region,
-		SkillRating: skillRating,
+		UserId:         userID,
+		Mode:           mode,
+		Region:         region,
+		SkillRating:    skillRating,
+		PartyId:        partyID,
+		PartyMemberIds: partyMemberIDs,
 	})
 	if err != nil {
 		return false, 0, err
@@ -53,14 +55,16 @@ func (m *MatchmakerClient) JoinQueue(ctx context.Context, userID, mode, region s
 	return res.AlreadyQueued, res.QueueSize, nil
 }
 
-func (m *MatchmakerClient) LeaveQueue(ctx context.Context, userID, mode, region string) error {
+func (m *MatchmakerClient) LeaveQueue(ctx context.Context, userID, mode, region string, partyID string, partyMemberIDs []string) error {
 	callCtx, cancel := context.WithTimeout(ctx, m.timeout)
 	defer cancel()
 
 	_, err := m.client.LeaveQueue(callCtx, &pb.LeaveQueueRequest{
-		UserId: userID,
-		Mode:   mode,
-		Region: region,
+		UserId:         userID,
+		Mode:           mode,
+		Region:         region,
+		PartyId:        partyID,
+		PartyMemberIds: partyMemberIDs,
 	})
 	return err
 }

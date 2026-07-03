@@ -40,7 +40,7 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	repo := NewWSRepository(db)
 	presence := NewPresenceStore(wsStore, cfg.WSPresenceTTL)
 	pubsub := NewPubSubService(wsStore, hub)
-	matchEvents := NewMatchEventSubscriber(wsStore, hub)
+	matchEvents := NewMatchEventSubscriber(wsStore, hub, pubsub, repo, presence)
 
 	authSvc, err := NewAuthService(cfg)
 	if err != nil {

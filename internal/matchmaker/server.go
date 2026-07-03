@@ -21,7 +21,7 @@ func (g *GRPCServer) JoinQueue(ctx context.Context, req *pb.JoinQueueRequest) (*
 	if region == "" {
 		region = g.defaultRegion
 	}
-	alreadyQueued, size, err := g.svc.JoinQueue(ctx, req.UserId, req.Mode, region, req.SkillRating)
+	alreadyQueued, size, err := g.svc.JoinQueue(ctx, req.UserId, req.Mode, region, req.SkillRating, req.PartyId, req.PartyMemberIds)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +36,7 @@ func (g *GRPCServer) LeaveQueue(ctx context.Context, req *pb.LeaveQueueRequest) 
 	if region == "" {
 		region = g.defaultRegion
 	}
-	if err := g.svc.LeaveQueue(ctx, req.UserId, req.Mode, region); err != nil {
+	if err := g.svc.LeaveQueue(ctx, req.UserId, req.Mode, region, req.PartyId, req.PartyMemberIds); err != nil {
 		return nil, err
 	}
 	return &pb.LeaveQueueResponse{
