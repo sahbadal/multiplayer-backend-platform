@@ -1985,6 +1985,7 @@ type SessionResumedEvent struct {
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	ConnectionId  string                 `protobuf:"bytes,2,opt,name=connection_id,json=connectionId,proto3" json:"connection_id,omitempty"`
 	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	PartyId       string                 `protobuf:"bytes,4,opt,name=party_id,json=partyId,proto3" json:"party_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2036,6 +2037,13 @@ func (x *SessionResumedEvent) GetConnectionId() string {
 func (x *SessionResumedEvent) GetStatus() string {
 	if x != nil {
 		return x.Status
+	}
+	return ""
+}
+
+func (x *SessionResumedEvent) GetPartyId() string {
+	if x != nil {
+		return x.PartyId
 	}
 	return ""
 }
@@ -2214,11 +2222,12 @@ const file_proto_social_proto_rawDesc = "" +
 	"\x0eactivity_state\x18\x02 \x01(\tR\ractivityState\"&\n" +
 	"\n" +
 	"ErrorEvent\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"k\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\x86\x01\n" +
 	"\x13SessionResumedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12#\n" +
 	"\rconnection_id\x18\x02 \x01(\tR\fconnectionId\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\tR\x06status\"M\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12\x19\n" +
+	"\bparty_id\x18\x04 \x01(\tR\apartyId\"M\n" +
 	"\x1aPresenceStatusUpdatedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status*\xf5\x04\n" +

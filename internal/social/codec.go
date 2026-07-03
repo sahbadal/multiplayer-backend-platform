@@ -195,6 +195,7 @@ func setServerPayload(pbMsg *pb.ServerMessage, eventType string, payload any) er
 				UserId:       e.UserID,
 				ConnectionId: e.ConnectionID,
 				Status:       e.Status,
+				PartyId:      e.PartyID,
 			},
 		}
 	case EventPresenceStatusUpdated:

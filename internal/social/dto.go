@@ -157,6 +157,7 @@ type SessionResumedEvent struct {
 	UserID       string `json:"userId"`
 	ConnectionID string `json:"connectionId"`
 	Status       string `json:"status"`
+	PartyID      string `json:"partyId,omitempty"`
 }
 
 type PresenceStatusUpdatedEvent struct {

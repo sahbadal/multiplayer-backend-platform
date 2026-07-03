@@ -77,12 +77,16 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.cfg.SocialServerID,
 	)
 
-	_, existedBeforeConnect, err := h.presence.GetSession(bgCtx, userID)
+	oldSession, existedBeforeConnect, err := h.presence.GetSession(bgCtx, userID)
 	if err != nil {
 		slog.WarnContext(bgCtx, "get previous presence session failed",
 			"userID", userID,
 			"err", err,
 		)
+	}
+
+	if existedBeforeConnect && oldSession.Status != "" {
+		session.Status = oldSession.Status
 	}
 
 	// Mark the user as online in presence storage.
@@ -93,13 +97,24 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		"userID", userID,
 		"connectionID", connectionID,
 		"serverID", h.cfg.SocialServerID,
+		"resumed", existedBeforeConnect,
 	)
 
 	if existedBeforeConnect {
+
+		partyID, err := h.repo.GetUserCurrentParty(bgCtx, userID)
+		if err != nil {
+			slog.WarnContext(bgCtx, "get current party for session resume failed",
+				"userID", userID,
+				"err", err,
+			)
+		}
+
 		client.Send(NewOutgoing(EventSessionResumed, SessionResumedEvent{
 			UserID:       userID,
 			ConnectionID: connectionID,
 			Status:       session.Status,
+			PartyID:      partyID,
 		}))
 	}
 

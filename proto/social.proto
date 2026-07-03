@@ -172,6 +172,7 @@ message SessionResumedEvent {
   string user_id       = 1;
   string connection_id = 2;
   string status        = 3;
+  string party_id      = 4;
 }
 
 message PresenceStatusUpdatedEvent {
