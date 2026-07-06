@@ -2,6 +2,7 @@ package profile
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -25,6 +26,11 @@ type PlayerRepository interface {
 	UpdateLastLogin(ctx context.Context, userID string) (*time.Time, error)
 	CreatePlayerProfile(ctx context.Context, userID, username string) error
 	CreatePlayerStats(ctx context.Context, userID string) error
+	GetInventoryFiltered(ctx context.Context, userID, itemType string, equippedOnly bool, limit, offset int) ([]InventoryItem, error)
+	GetInventoryItemByID(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
+	EquipInventoryItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
+	UnequipInventoryItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
+	UseInventoryItem(ctx context.Context, userID, inventoryItemID string, quantity int) (int, error)
 	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
 }
 
@@ -120,6 +126,127 @@ func (r *postgresPlayerRepository) CreatePlayerProfile(ctx context.Context, user
 func (r *postgresPlayerRepository) CreatePlayerStats(ctx context.Context, userID string) error {
 	_, err := r.db.Exec(ctx, createPlayerStatsQuery, userID)
 	return err
+}
+
+func (r *postgresPlayerRepository) GetInventoryFiltered(ctx context.Context, userID, itemType string, equippedOnly bool, limit, offset int) ([]InventoryItem, error) {
+	var items []InventoryItem
+	if limit <= 0 {
+		limit = 100
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	err := pgxscan.Select(ctx, r.db, &items, getInventoryFilteredQuery, userID, itemType, equippedOnly, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("get inventory filtered: %w", err)
+	}
+	return items, nil
+}
+
+func (r *postgresPlayerRepository) GetInventoryItemByID(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error) {
+	var item InventoryItem
+	err := pgxscan.Get(ctx, r.db, &item, getInventoryItemByIDQuery, inventoryItemID, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("inventory item not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get inventory item: %w", err)
+	}
+	return &item, nil
+}
+
+func (r *postgresPlayerRepository) EquipInventoryItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error) {
+	item, err := r.GetInventoryItemByID(ctx, userID, inventoryItemID)
+	if err != nil {
+		return nil, err
+	}
+
+	if item.Quantity <= 0 {
+		return nil, fmt.Errorf("item quantity is zero, cannot equip")
+	}
+
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin equip tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	equipSlot := item.ItemType
+
+	var meta map[string]any
+	if len(item.Metadata) > 0 {
+		if err := json.Unmarshal(item.Metadata, &meta); err == nil {
+			if slot, ok := meta["equipSlot"].(string); ok && slot != "" {
+				equipSlot = slot
+			}
+		}
+	}
+
+	if _, err := tx.Exec(ctx,
+		`
+	UPDATE inventory_items
+	SET is_equipped = false
+	WHERE user_id = $1
+	AND COALESCE(metadata->>'equipSlot', item_type) = $2
+	`,
+		userID,
+		equipSlot,
+	); err != nil {
+		return nil, fmt.Errorf("unequip same type: %w", err)
+	}
+
+	var equipped InventoryItem
+	if err := pgxscan.Get(ctx, tx, &equipped, equipInventoryItemQuery, inventoryItemID, userID); err != nil {
+		return nil, fmt.Errorf("equip inventory item: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit equip tx: %w", err)
+	}
+
+	return &equipped, nil
+}
+
+func (r *postgresPlayerRepository) UnequipInventoryItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error) {
+	var item InventoryItem
+	err := pgxscan.Get(ctx, r.db, &item, unequipInventoryItemQuery, inventoryItemID, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("inventory item not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("unequip inventory item: %w", err)
+	}
+	return &item, nil
+}
+
+func (r *postgresPlayerRepository) UseInventoryItem(ctx context.Context, userID, inventoryItemID string, quantity int) (int, error) {
+	if quantity <= 0 {
+		quantity = 1
+	}
+
+	item, err := r.GetInventoryItemByID(ctx, userID, inventoryItemID)
+	if err != nil {
+		return 0, err
+	}
+	if item.ItemType != "consumable" {
+		return 0, fmt.Errorf("only consumable items can be used")
+	}
+
+	var remaining int
+	err = r.db.QueryRow(ctx, decrementInventoryItemQuery, inventoryItemID, userID, quantity).Scan(&remaining)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, fmt.Errorf("inventory item not found or insufficient quantity")
+	}
+	if err != nil {
+		return 0, fmt.Errorf("use inventory item: %w", err)
+	}
+
+	if remaining <= 0 {
+		_, _ = r.db.Exec(ctx, deleteEmptyInventoryItemQuery, inventoryItemID, userID)
+	}
+
+	return remaining, nil
 }
 
 func (r *postgresPlayerRepository) GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error) {

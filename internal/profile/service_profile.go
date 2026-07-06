@@ -132,6 +132,46 @@ func (s *ProfileService) InvalidateCache(ctx context.Context, userID string) err
 	return s.cache.Delete(ctx, profileCacheKey(userID)) // ← SessionStore
 }
 
+func (s *ProfileService) GetInventory(ctx context.Context, userID, itemType string, equippedOnly bool, limit, offset int) ([]InventoryItem, error) {
+	return s.repo.GetInventoryFiltered(ctx, userID, itemType, equippedOnly, limit, offset)
+}
+
+func (s *ProfileService) EquipItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error) {
+	item, err := s.repo.EquipInventoryItem(ctx, userID, inventoryItemID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.InvalidateCache(ctx, userID); err != nil {
+		slog.WarnContext(ctx, "cache invalidation failed", "userID", userID, "err", err)
+	}
+	return item, nil
+}
+
+func (s *ProfileService) UnequipItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error) {
+	item, err := s.repo.UnequipInventoryItem(ctx, userID, inventoryItemID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.InvalidateCache(ctx, userID); err != nil {
+		slog.WarnContext(ctx, "cache invalidation failed", "userID", userID, "err", err)
+	}
+	return item, nil
+}
+
+func (s *ProfileService) UseItem(ctx context.Context, userID, inventoryItemID string, quantity int) (int, error) {
+	remaining, err := s.repo.UseInventoryItem(ctx, userID, inventoryItemID, quantity)
+	if err != nil {
+		return 0, err
+	}
+
+	if err := s.InvalidateCache(ctx, userID); err != nil {
+		slog.WarnContext(ctx, "cache invalidation failed", "userID", userID, "err", err)
+	}
+	return remaining, nil
+}
+
 func (s *ProfileService) GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error) {
 	stats, err := s.repo.GetMatchmakingStats(ctx, userID)
 	if errors.Is(err, ErrStatsNotFound) {

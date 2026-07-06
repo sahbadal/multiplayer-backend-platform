@@ -14,6 +14,10 @@ type ProfileManager interface {
 	LoadInitState(ctx context.Context, userID string) (*InitStateResponse, error)
 	InvalidateCache(ctx context.Context, userID string) error
 	VerifyToken(tokenString string) (string, error)
+	GetInventory(ctx context.Context, userID, itemType string, equippedOnly bool, limit, offset int) ([]InventoryItem, error)
+	EquipItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
+	UnequipItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
+	UseItem(ctx context.Context, userID, inventoryItemID string, quantity int) (int, error)
 	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
 }
 

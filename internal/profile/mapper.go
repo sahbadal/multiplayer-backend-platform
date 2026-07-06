@@ -40,14 +40,7 @@ func ToProtoInitState(payload *InitStateResponse) *pb.InitStateResponse {
 
 	inventory := make([]*pb.InventoryItem, len(payload.Inventory))
 	for i, item := range payload.Inventory {
-		inventory[i] = &pb.InventoryItem{
-			Id:         item.ID,
-			ItemId:     item.ItemID,
-			ItemType:   item.ItemType,
-			Metadata:   string(item.Metadata),
-			Quantity:   int32(item.Quantity),
-			IsEquipped: item.IsEquipped,
-		}
+		inventory[i] = ToProtoInventoryItem(item)
 	}
 
 	friends := make([]*pb.Friend, len(payload.Friends))
@@ -64,5 +57,16 @@ func ToProtoInitState(payload *InitStateResponse) *pb.InitStateResponse {
 		Stats:     stats,
 		Inventory: inventory,
 		Friends:   friends,
+	}
+}
+
+func ToProtoInventoryItem(item InventoryItem) *pb.InventoryItem {
+	return &pb.InventoryItem{
+		Id:         item.ID,
+		ItemId:     item.ItemID,
+		ItemType:   item.ItemType,
+		Metadata:   string(item.Metadata),
+		Quantity:   int32(item.Quantity),
+		IsEquipped: item.IsEquipped,
 	}
 }

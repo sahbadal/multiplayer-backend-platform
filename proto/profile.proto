@@ -77,9 +77,43 @@ message MatchmakingStats {
 service ProfileService {
     rpc GetInitState (GetInitStateRequest) returns (InitStateResponse);
     rpc GetMatchmakingStats (GetMatchmakingStatsRequest) returns (MatchmakingStats);
+
+    rpc GetInventory (GetInventoryRequest) returns (GetInventoryResponse);
+    rpc EquipItem (EquipItemRequest) returns (InventoryItem);
+    rpc UnequipItem (UnequipItemRequest) returns (InventoryItem);
+    rpc UseItem (UseItemRequest) returns (UseItemResponse);
 }
 
 message GetInitStateRequest {}
 
 
 message GetMatchmakingStatsRequest {}
+
+message GetInventoryRequest {
+  string item_type = 1;
+  bool equipped_only = 2;
+  int32 limit = 3;
+  int32 offset = 4;
+}
+
+message GetInventoryResponse {
+  repeated InventoryItem items = 1;
+}
+
+message EquipItemRequest {
+  string inventory_item_id = 1;
+}
+
+message UnequipItemRequest {
+  string inventory_item_id = 1;
+}
+
+message UseItemRequest {
+  string inventory_item_id = 1;
+  int32 quantity = 2;
+}
+
+message UseItemResponse {
+  bool consumed = 1;
+  int32 remaining_quantity = 2;
+}

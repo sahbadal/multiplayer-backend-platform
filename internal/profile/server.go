@@ -51,3 +51,94 @@ func (g *GRPCServer) GetMatchmakingStats(ctx context.Context, req *pb.GetMatchma
 		RankedMmr: stats.RankedMMR,
 	}, nil
 }
+
+func (g *GRPCServer) GetInventory(ctx context.Context, req *pb.GetInventoryRequest) (*pb.GetInventoryResponse, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	items, err := g.svc.GetInventory(
+		ctx,
+		userID,
+		req.ItemType,
+		req.EquippedOnly,
+		int(req.Limit),
+		int(req.Offset),
+	)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to load inventory: %v", err)
+	}
+
+	res := &pb.GetInventoryResponse{
+		Items: make([]*pb.InventoryItem, 0, len(items)),
+	}
+
+	for _, item := range items {
+		res.Items = append(res.Items, ToProtoInventoryItem(item))
+	}
+
+	return res, nil
+}
+
+func (g *GRPCServer) EquipItem(ctx context.Context, req *pb.EquipItemRequest) (*pb.InventoryItem, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	if req.InventoryItemId == "" {
+		return nil, status.Error(codes.InvalidArgument, "inventory_item_id is required")
+	}
+
+	item, err := g.svc.EquipItem(ctx, userID, req.InventoryItemId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to equip item: %v", err)
+	}
+
+	return ToProtoInventoryItem(*item), nil
+}
+
+func (g *GRPCServer) UnequipItem(ctx context.Context, req *pb.UnequipItemRequest) (*pb.InventoryItem, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	if req.InventoryItemId == "" {
+		return nil, status.Error(codes.InvalidArgument, "inventory_item_id is required")
+	}
+
+	item, err := g.svc.UnequipItem(ctx, userID, req.InventoryItemId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to unequip item: %v", err)
+	}
+
+	return ToProtoInventoryItem(*item), nil
+}
+
+func (g *GRPCServer) UseItem(ctx context.Context, req *pb.UseItemRequest) (*pb.UseItemResponse, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	if req.InventoryItemId == "" {
+		return nil, status.Error(codes.InvalidArgument, "inventory_item_id is required")
+	}
+
+	quantity := int(req.Quantity)
+	if quantity <= 0 {
+		quantity = 1
+	}
+
+	remaining, err := g.svc.UseItem(ctx, userID, req.InventoryItemId, quantity)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to use item: %v", err)
+	}
+
+	return &pb.UseItemResponse{
+		Consumed:          remaining == 0,
+		RemainingQuantity: int32(remaining),
+	}, nil
+}

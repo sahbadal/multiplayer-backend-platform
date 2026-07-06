@@ -21,6 +21,10 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ProfileService_GetInitState_FullMethodName        = "/profile.ProfileService/GetInitState"
 	ProfileService_GetMatchmakingStats_FullMethodName = "/profile.ProfileService/GetMatchmakingStats"
+	ProfileService_GetInventory_FullMethodName        = "/profile.ProfileService/GetInventory"
+	ProfileService_EquipItem_FullMethodName           = "/profile.ProfileService/EquipItem"
+	ProfileService_UnequipItem_FullMethodName         = "/profile.ProfileService/UnequipItem"
+	ProfileService_UseItem_FullMethodName             = "/profile.ProfileService/UseItem"
 )
 
 // ProfileServiceClient is the client API for ProfileService service.
@@ -31,6 +35,10 @@ const (
 type ProfileServiceClient interface {
 	GetInitState(ctx context.Context, in *GetInitStateRequest, opts ...grpc.CallOption) (*InitStateResponse, error)
 	GetMatchmakingStats(ctx context.Context, in *GetMatchmakingStatsRequest, opts ...grpc.CallOption) (*MatchmakingStats, error)
+	GetInventory(ctx context.Context, in *GetInventoryRequest, opts ...grpc.CallOption) (*GetInventoryResponse, error)
+	EquipItem(ctx context.Context, in *EquipItemRequest, opts ...grpc.CallOption) (*InventoryItem, error)
+	UnequipItem(ctx context.Context, in *UnequipItemRequest, opts ...grpc.CallOption) (*InventoryItem, error)
+	UseItem(ctx context.Context, in *UseItemRequest, opts ...grpc.CallOption) (*UseItemResponse, error)
 }
 
 type profileServiceClient struct {
@@ -61,6 +69,46 @@ func (c *profileServiceClient) GetMatchmakingStats(ctx context.Context, in *GetM
 	return out, nil
 }
 
+func (c *profileServiceClient) GetInventory(ctx context.Context, in *GetInventoryRequest, opts ...grpc.CallOption) (*GetInventoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetInventoryResponse)
+	err := c.cc.Invoke(ctx, ProfileService_GetInventory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *profileServiceClient) EquipItem(ctx context.Context, in *EquipItemRequest, opts ...grpc.CallOption) (*InventoryItem, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InventoryItem)
+	err := c.cc.Invoke(ctx, ProfileService_EquipItem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *profileServiceClient) UnequipItem(ctx context.Context, in *UnequipItemRequest, opts ...grpc.CallOption) (*InventoryItem, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InventoryItem)
+	err := c.cc.Invoke(ctx, ProfileService_UnequipItem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *profileServiceClient) UseItem(ctx context.Context, in *UseItemRequest, opts ...grpc.CallOption) (*UseItemResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UseItemResponse)
+	err := c.cc.Invoke(ctx, ProfileService_UseItem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProfileServiceServer is the server API for ProfileService service.
 // All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
@@ -69,6 +117,10 @@ func (c *profileServiceClient) GetMatchmakingStats(ctx context.Context, in *GetM
 type ProfileServiceServer interface {
 	GetInitState(context.Context, *GetInitStateRequest) (*InitStateResponse, error)
 	GetMatchmakingStats(context.Context, *GetMatchmakingStatsRequest) (*MatchmakingStats, error)
+	GetInventory(context.Context, *GetInventoryRequest) (*GetInventoryResponse, error)
+	EquipItem(context.Context, *EquipItemRequest) (*InventoryItem, error)
+	UnequipItem(context.Context, *UnequipItemRequest) (*InventoryItem, error)
+	UseItem(context.Context, *UseItemRequest) (*UseItemResponse, error)
 	mustEmbedUnimplementedProfileServiceServer()
 }
 
@@ -84,6 +136,18 @@ func (UnimplementedProfileServiceServer) GetInitState(context.Context, *GetInitS
 }
 func (UnimplementedProfileServiceServer) GetMatchmakingStats(context.Context, *GetMatchmakingStatsRequest) (*MatchmakingStats, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMatchmakingStats not implemented")
+}
+func (UnimplementedProfileServiceServer) GetInventory(context.Context, *GetInventoryRequest) (*GetInventoryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetInventory not implemented")
+}
+func (UnimplementedProfileServiceServer) EquipItem(context.Context, *EquipItemRequest) (*InventoryItem, error) {
+	return nil, status.Error(codes.Unimplemented, "method EquipItem not implemented")
+}
+func (UnimplementedProfileServiceServer) UnequipItem(context.Context, *UnequipItemRequest) (*InventoryItem, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnequipItem not implemented")
+}
+func (UnimplementedProfileServiceServer) UseItem(context.Context, *UseItemRequest) (*UseItemResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UseItem not implemented")
 }
 func (UnimplementedProfileServiceServer) mustEmbedUnimplementedProfileServiceServer() {}
 func (UnimplementedProfileServiceServer) testEmbeddedByValue()                        {}
@@ -142,6 +206,78 @@ func _ProfileService_GetMatchmakingStats_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProfileService_GetInventory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInventoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).GetInventory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_GetInventory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).GetInventory(ctx, req.(*GetInventoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProfileService_EquipItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EquipItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).EquipItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_EquipItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).EquipItem(ctx, req.(*EquipItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProfileService_UnequipItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnequipItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).UnequipItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_UnequipItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).UnequipItem(ctx, req.(*UnequipItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProfileService_UseItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UseItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).UseItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_UseItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).UseItem(ctx, req.(*UseItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProfileService_ServiceDesc is the grpc.ServiceDesc for ProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -156,6 +292,22 @@ var ProfileService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetMatchmakingStats",
 			Handler:    _ProfileService_GetMatchmakingStats_Handler,
+		},
+		{
+			MethodName: "GetInventory",
+			Handler:    _ProfileService_GetInventory_Handler,
+		},
+		{
+			MethodName: "EquipItem",
+			Handler:    _ProfileService_EquipItem_Handler,
+		},
+		{
+			MethodName: "UnequipItem",
+			Handler:    _ProfileService_UnequipItem_Handler,
+		},
+		{
+			MethodName: "UseItem",
+			Handler:    _ProfileService_UseItem_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

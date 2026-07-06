@@ -52,14 +52,50 @@ const (
 
 	// -- name: GetFriendsWithUsername :many
 	getFriendsQuery = `
-    SELECT 
-        f.friend_id, 
-        pp.username, 
-        f.status
-    FROM friends f
-    JOIN player_profiles pp ON pp.user_id = f.friend_id
-    WHERE f.user_id = $1
-    AND f.status IN ('accepted', 'pending')
-    ORDER BY f.status, pp.username
-    LIMIT $2 OFFSET $3`
+        SELECT 
+           f.friend_id, 
+           pp.username, 
+           f.status
+        FROM friends f
+        JOIN player_profiles pp ON pp.user_id = f.friend_id
+        WHERE f.user_id = $1
+        AND f.status IN ('accepted', 'pending')
+        ORDER BY f.status, pp.username
+        LIMIT $2 OFFSET $3`
+
+	getInventoryFilteredQuery = `
+	    SELECT id, user_id, item_id, item_type, metadata, quantity, is_equipped, acquired_at
+	    FROM inventory_items
+	    WHERE user_id = $1
+	    AND ($2 = '' OR item_type = $2)
+	    AND ($3 = false OR is_equipped = true)
+	    ORDER BY acquired_at DESC
+	    LIMIT $4 OFFSET $5`
+
+	getInventoryItemByIDQuery = `
+	    SELECT id, user_id, item_id, item_type, metadata, quantity, is_equipped, acquired_at
+	    FROM inventory_items
+	    WHERE id = $1 AND user_id = $2`
+
+	equipInventoryItemQuery = `
+	    UPDATE inventory_items
+	    SET is_equipped = true
+	    WHERE id = $1 AND user_id = $2
+	    RETURNING id, user_id, item_id, item_type, metadata, quantity, is_equipped, acquired_at`
+
+	unequipInventoryItemQuery = `
+	    UPDATE inventory_items
+	    SET is_equipped = false
+	    WHERE id = $1 AND user_id = $2
+	    RETURNING id, user_id, item_id, item_type, metadata, quantity, is_equipped, acquired_at`
+
+	decrementInventoryItemQuery = `
+	    UPDATE inventory_items
+	    SET quantity = quantity - $3
+	    WHERE id = $1 AND user_id = $2 AND quantity >= $3
+	    RETURNING quantity`
+
+	deleteEmptyInventoryItemQuery = `
+	    DELETE FROM inventory_items
+	    WHERE id = $1 AND user_id = $2 AND quantity <= 0`
 )

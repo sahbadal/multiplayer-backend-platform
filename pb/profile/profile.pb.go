@@ -664,6 +664,310 @@ func (*GetMatchmakingStatsRequest) Descriptor() ([]byte, []int) {
 	return file_proto_profile_proto_rawDescGZIP(), []int{7}
 }
 
+type GetInventoryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemType      string                 `protobuf:"bytes,1,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`
+	EquippedOnly  bool                   `protobuf:"varint,2,opt,name=equipped_only,json=equippedOnly,proto3" json:"equipped_only,omitempty"`
+	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,4,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInventoryRequest) Reset() {
+	*x = GetInventoryRequest{}
+	mi := &file_proto_profile_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInventoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInventoryRequest) ProtoMessage() {}
+
+func (x *GetInventoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInventoryRequest.ProtoReflect.Descriptor instead.
+func (*GetInventoryRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetInventoryRequest) GetItemType() string {
+	if x != nil {
+		return x.ItemType
+	}
+	return ""
+}
+
+func (x *GetInventoryRequest) GetEquippedOnly() bool {
+	if x != nil {
+		return x.EquippedOnly
+	}
+	return false
+}
+
+func (x *GetInventoryRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *GetInventoryRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+type GetInventoryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*InventoryItem       `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInventoryResponse) Reset() {
+	*x = GetInventoryResponse{}
+	mi := &file_proto_profile_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInventoryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInventoryResponse) ProtoMessage() {}
+
+func (x *GetInventoryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInventoryResponse.ProtoReflect.Descriptor instead.
+func (*GetInventoryResponse) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetInventoryResponse) GetItems() []*InventoryItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type EquipItemRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	InventoryItemId string                 `protobuf:"bytes,1,opt,name=inventory_item_id,json=inventoryItemId,proto3" json:"inventory_item_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *EquipItemRequest) Reset() {
+	*x = EquipItemRequest{}
+	mi := &file_proto_profile_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EquipItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EquipItemRequest) ProtoMessage() {}
+
+func (x *EquipItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EquipItemRequest.ProtoReflect.Descriptor instead.
+func (*EquipItemRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *EquipItemRequest) GetInventoryItemId() string {
+	if x != nil {
+		return x.InventoryItemId
+	}
+	return ""
+}
+
+type UnequipItemRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	InventoryItemId string                 `protobuf:"bytes,1,opt,name=inventory_item_id,json=inventoryItemId,proto3" json:"inventory_item_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UnequipItemRequest) Reset() {
+	*x = UnequipItemRequest{}
+	mi := &file_proto_profile_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnequipItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnequipItemRequest) ProtoMessage() {}
+
+func (x *UnequipItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnequipItemRequest.ProtoReflect.Descriptor instead.
+func (*UnequipItemRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UnequipItemRequest) GetInventoryItemId() string {
+	if x != nil {
+		return x.InventoryItemId
+	}
+	return ""
+}
+
+type UseItemRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	InventoryItemId string                 `protobuf:"bytes,1,opt,name=inventory_item_id,json=inventoryItemId,proto3" json:"inventory_item_id,omitempty"`
+	Quantity        int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UseItemRequest) Reset() {
+	*x = UseItemRequest{}
+	mi := &file_proto_profile_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseItemRequest) ProtoMessage() {}
+
+func (x *UseItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseItemRequest.ProtoReflect.Descriptor instead.
+func (*UseItemRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UseItemRequest) GetInventoryItemId() string {
+	if x != nil {
+		return x.InventoryItemId
+	}
+	return ""
+}
+
+func (x *UseItemRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+type UseItemResponse struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Consumed          bool                   `protobuf:"varint,1,opt,name=consumed,proto3" json:"consumed,omitempty"`
+	RemainingQuantity int32                  `protobuf:"varint,2,opt,name=remaining_quantity,json=remainingQuantity,proto3" json:"remaining_quantity,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UseItemResponse) Reset() {
+	*x = UseItemResponse{}
+	mi := &file_proto_profile_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseItemResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseItemResponse) ProtoMessage() {}
+
+func (x *UseItemResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseItemResponse.ProtoReflect.Descriptor instead.
+func (*UseItemResponse) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UseItemResponse) GetConsumed() bool {
+	if x != nil {
+		return x.Consumed
+	}
+	return false
+}
+
+func (x *UseItemResponse) GetRemainingQuantity() int32 {
+	if x != nil {
+		return x.RemainingQuantity
+	}
+	return 0
+}
+
 var File_proto_profile_proto protoreflect.FileDescriptor
 
 const file_proto_profile_proto_rawDesc = "" +
@@ -729,14 +1033,35 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\n" +
 	"ranked_mmr\x18\x03 \x01(\x01R\trankedMmr\"\x15\n" +
 	"\x13GetInitStateRequest\"\x1c\n" +
-	"\x1aGetMatchmakingStatsRequest*6\n" +
+	"\x1aGetMatchmakingStatsRequest\"\x85\x01\n" +
+	"\x13GetInventoryRequest\x12\x1b\n" +
+	"\titem_type\x18\x01 \x01(\tR\bitemType\x12#\n" +
+	"\requipped_only\x18\x02 \x01(\bR\fequippedOnly\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x04 \x01(\x05R\x06offset\"D\n" +
+	"\x14GetInventoryResponse\x12,\n" +
+	"\x05items\x18\x01 \x03(\v2\x16.profile.InventoryItemR\x05items\">\n" +
+	"\x10EquipItemRequest\x12*\n" +
+	"\x11inventory_item_id\x18\x01 \x01(\tR\x0finventoryItemId\"@\n" +
+	"\x12UnequipItemRequest\x12*\n" +
+	"\x11inventory_item_id\x18\x01 \x01(\tR\x0finventoryItemId\"X\n" +
+	"\x0eUseItemRequest\x12*\n" +
+	"\x11inventory_item_id\x18\x01 \x01(\tR\x0finventoryItemId\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\\\n" +
+	"\x0fUseItemResponse\x12\x1a\n" +
+	"\bconsumed\x18\x01 \x01(\bR\bconsumed\x12-\n" +
+	"\x12remaining_quantity\x18\x02 \x01(\x05R\x11remainingQuantity*6\n" +
 	"\fFriendStatus\x12\v\n" +
 	"\aPENDING\x10\x00\x12\f\n" +
 	"\bACCEPTED\x10\x01\x12\v\n" +
-	"\aBLOCKED\x10\x022\xb1\x01\n" +
+	"\aBLOCKED\x10\x022\xc0\x03\n" +
 	"\x0eProfileService\x12H\n" +
 	"\fGetInitState\x12\x1c.profile.GetInitStateRequest\x1a\x1a.profile.InitStateResponse\x12U\n" +
-	"\x13GetMatchmakingStats\x12#.profile.GetMatchmakingStatsRequest\x1a\x19.profile.MatchmakingStatsBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
+	"\x13GetMatchmakingStats\x12#.profile.GetMatchmakingStatsRequest\x1a\x19.profile.MatchmakingStats\x12K\n" +
+	"\fGetInventory\x12\x1c.profile.GetInventoryRequest\x1a\x1d.profile.GetInventoryResponse\x12>\n" +
+	"\tEquipItem\x12\x19.profile.EquipItemRequest\x1a\x16.profile.InventoryItem\x12B\n" +
+	"\vUnequipItem\x12\x1b.profile.UnequipItemRequest\x1a\x16.profile.InventoryItem\x12<\n" +
+	"\aUseItem\x12\x17.profile.UseItemRequest\x1a\x18.profile.UseItemResponseBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
 
 var (
 	file_proto_profile_proto_rawDescOnce sync.Once
@@ -751,7 +1076,7 @@ func file_proto_profile_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_profile_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_proto_profile_proto_goTypes = []any{
 	(FriendStatus)(0),                  // 0: profile.FriendStatus
 	(*PlayerProfile)(nil),              // 1: profile.PlayerProfile
@@ -762,22 +1087,37 @@ var file_proto_profile_proto_goTypes = []any{
 	(*MatchmakingStats)(nil),           // 6: profile.MatchmakingStats
 	(*GetInitStateRequest)(nil),        // 7: profile.GetInitStateRequest
 	(*GetMatchmakingStatsRequest)(nil), // 8: profile.GetMatchmakingStatsRequest
+	(*GetInventoryRequest)(nil),        // 9: profile.GetInventoryRequest
+	(*GetInventoryResponse)(nil),       // 10: profile.GetInventoryResponse
+	(*EquipItemRequest)(nil),           // 11: profile.EquipItemRequest
+	(*UnequipItemRequest)(nil),         // 12: profile.UnequipItemRequest
+	(*UseItemRequest)(nil),             // 13: profile.UseItemRequest
+	(*UseItemResponse)(nil),            // 14: profile.UseItemResponse
 }
 var file_proto_profile_proto_depIdxs = []int32{
-	0, // 0: profile.Friend.status:type_name -> profile.FriendStatus
-	1, // 1: profile.InitStateResponse.profile:type_name -> profile.PlayerProfile
-	2, // 2: profile.InitStateResponse.stats:type_name -> profile.PlayerStats
-	3, // 3: profile.InitStateResponse.inventory:type_name -> profile.InventoryItem
-	4, // 4: profile.InitStateResponse.friends:type_name -> profile.Friend
-	7, // 5: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
-	8, // 6: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
-	5, // 7: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
-	6, // 8: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0,  // 0: profile.Friend.status:type_name -> profile.FriendStatus
+	1,  // 1: profile.InitStateResponse.profile:type_name -> profile.PlayerProfile
+	2,  // 2: profile.InitStateResponse.stats:type_name -> profile.PlayerStats
+	3,  // 3: profile.InitStateResponse.inventory:type_name -> profile.InventoryItem
+	4,  // 4: profile.InitStateResponse.friends:type_name -> profile.Friend
+	3,  // 5: profile.GetInventoryResponse.items:type_name -> profile.InventoryItem
+	7,  // 6: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
+	8,  // 7: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
+	9,  // 8: profile.ProfileService.GetInventory:input_type -> profile.GetInventoryRequest
+	11, // 9: profile.ProfileService.EquipItem:input_type -> profile.EquipItemRequest
+	12, // 10: profile.ProfileService.UnequipItem:input_type -> profile.UnequipItemRequest
+	13, // 11: profile.ProfileService.UseItem:input_type -> profile.UseItemRequest
+	5,  // 12: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
+	6,  // 13: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
+	10, // 14: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
+	3,  // 15: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
+	3,  // 16: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
+	14, // 17: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
+	12, // [12:18] is the sub-list for method output_type
+	6,  // [6:12] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_proto_profile_proto_init() }
@@ -791,7 +1131,7 @@ func file_proto_profile_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_profile_proto_rawDesc), len(file_proto_profile_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   8,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
