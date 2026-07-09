@@ -82,6 +82,9 @@ service ProfileService {
     rpc EquipItem (EquipItemRequest) returns (InventoryItem);
     rpc UnequipItem (UnequipItemRequest) returns (InventoryItem);
     rpc UseItem (UseItemRequest) returns (UseItemResponse);
+
+    rpc UpdateUsername (UpdateUsernameRequest) returns (PlayerProfile);
+    rpc UpdateAvatarData (UpdateAvatarDataRequest) returns (PlayerProfile);
 }
 
 message GetInitStateRequest {}
@@ -116,4 +119,12 @@ message UseItemRequest {
 message UseItemResponse {
   bool consumed = 1;
   int32 remaining_quantity = 2;
+}
+
+message UpdateUsernameRequest {
+  string username = 1;
+}
+
+message UpdateAvatarDataRequest {
+  string avatar_data = 1;
 }

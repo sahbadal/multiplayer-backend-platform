@@ -24,6 +24,20 @@ const (
         WHERE user_id = $1
         RETURNING last_login_at`
 
+	updateUsernameQuery = `
+	    UPDATE player_profiles
+	    SET username = $2
+	    WHERE user_id = $1
+	    RETURNING user_id, username, avatar_data, level, xp, coins, gems, reputation,
+	           last_login_at, created_at, updated_at`
+
+	updateAvatarDataQuery = `
+	    UPDATE player_profiles
+	    SET avatar_data = $2::jsonb
+	    WHERE user_id = $1
+	    RETURNING user_id, username, avatar_data, level, xp, coins, gems, reputation,
+	           last_login_at, created_at, updated_at`
+
 	// -- name: GetPlayerStats :one
 	getPlayerStatsQuery = `
 		SELECT user_id, quests_done, distance_km, parties_joined, 

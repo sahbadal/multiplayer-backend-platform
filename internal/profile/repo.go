@@ -9,6 +9,7 @@ import (
 
 	"github.com/georgysavva/scany/v2/pgxscan"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -24,6 +25,8 @@ type PlayerRepository interface {
 	GetInventory(ctx context.Context, userID string, limit, offset int) ([]InventoryItem, error)
 	GetFriends(ctx context.Context, userID string, limit, offset int) ([]FriendInfo, error)
 	UpdateLastLogin(ctx context.Context, userID string) (*time.Time, error)
+	UpdateUsername(ctx context.Context, userID, username string) (*PlayerProfile, error)
+	UpdateAvatarData(ctx context.Context, userID, avatarData string) (*PlayerProfile, error)
 	CreatePlayerProfile(ctx context.Context, userID, username string) error
 	CreatePlayerStats(ctx context.Context, userID string) error
 	GetInventoryFiltered(ctx context.Context, userID, itemType string, equippedOnly bool, limit, offset int) ([]InventoryItem, error)
@@ -259,4 +262,32 @@ func (r *postgresPlayerRepository) GetMatchmakingStats(ctx context.Context, user
 		return nil, fmt.Errorf("get matchmaking stats: %w", err)
 	}
 	return s, nil
+}
+
+func (r *postgresPlayerRepository) UpdateUsername(ctx context.Context, userID, username string) (*PlayerProfile, error) {
+	var profile PlayerProfile
+	err := pgxscan.Get(ctx, r.db, &profile, updateUsernameQuery, userID, username)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrProfileNotFound
+	}
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, ErrUsernameTaken
+		}
+		return nil, fmt.Errorf("update username: %w", err)
+	}
+	return &profile, nil
+}
+
+func (r *postgresPlayerRepository) UpdateAvatarData(ctx context.Context, userID, avatarData string) (*PlayerProfile, error) {
+	var profile PlayerProfile
+	err := pgxscan.Get(ctx, r.db, &profile, updateAvatarDataQuery, userID, avatarData)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrProfileNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("update avatar data: %w", err)
+	}
+	return &profile, nil
 }

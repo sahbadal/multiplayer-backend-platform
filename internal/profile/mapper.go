@@ -7,24 +7,9 @@ import (
 )
 
 func ToProtoInitState(payload *InitStateResponse) *pb.InitStateResponse {
-	profile := &pb.PlayerProfile{
-		UserId:     payload.Profile.UserID,
-		Username:   payload.Profile.Username,
-		AvatarData: string(payload.Profile.AvatarData),
-		Level:      int32(payload.Profile.Level),
-		Xp:         payload.Profile.XP,
-		Coins:      payload.Profile.Coins,
-		Gems:       int32(payload.Profile.Gems),
-		Reputation: int32(payload.Profile.Reputation),
-		FirstName:  payload.Profile.FirstName,
-		LastName:   payload.Profile.LastName,
-		CreatedAt:  payload.Profile.CreatedAt.Unix(),
-		UpdatedAt:  payload.Profile.UpdatedAt.Unix(),
-	}
-
-	if payload.Profile.LastLoginAt != nil {
-		profile.LastLoginAt = payload.Profile.LastLoginAt.Unix()
-	}
+	profile := ToProtoPlayerProfile(payload.Profile.PlayerProfile)
+	profile.FirstName = payload.Profile.FirstName
+	profile.LastName = payload.Profile.LastName
 
 	stats := &pb.PlayerStats{
 		QuestsDone:    int32(payload.Stats.QuestsDone),
@@ -69,4 +54,25 @@ func ToProtoInventoryItem(item InventoryItem) *pb.InventoryItem {
 		Quantity:   int32(item.Quantity),
 		IsEquipped: item.IsEquipped,
 	}
+}
+
+func ToProtoPlayerProfile(profile PlayerProfile) *pb.PlayerProfile {
+	p := &pb.PlayerProfile{
+		UserId:     profile.UserID,
+		Username:   profile.Username,
+		AvatarData: string(profile.AvatarData),
+		Level:      int32(profile.Level),
+		Xp:         profile.XP,
+		Coins:      profile.Coins,
+		Gems:       int32(profile.Gems),
+		Reputation: int32(profile.Reputation),
+		CreatedAt:  profile.CreatedAt.Unix(),
+		UpdatedAt:  profile.UpdatedAt.Unix(),
+	}
+
+	if profile.LastLoginAt != nil {
+		p.LastLoginAt = profile.LastLoginAt.Unix()
+	}
+
+	return p
 }

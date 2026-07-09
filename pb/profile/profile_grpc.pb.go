@@ -25,6 +25,8 @@ const (
 	ProfileService_EquipItem_FullMethodName           = "/profile.ProfileService/EquipItem"
 	ProfileService_UnequipItem_FullMethodName         = "/profile.ProfileService/UnequipItem"
 	ProfileService_UseItem_FullMethodName             = "/profile.ProfileService/UseItem"
+	ProfileService_UpdateUsername_FullMethodName      = "/profile.ProfileService/UpdateUsername"
+	ProfileService_UpdateAvatarData_FullMethodName    = "/profile.ProfileService/UpdateAvatarData"
 )
 
 // ProfileServiceClient is the client API for ProfileService service.
@@ -39,6 +41,8 @@ type ProfileServiceClient interface {
 	EquipItem(ctx context.Context, in *EquipItemRequest, opts ...grpc.CallOption) (*InventoryItem, error)
 	UnequipItem(ctx context.Context, in *UnequipItemRequest, opts ...grpc.CallOption) (*InventoryItem, error)
 	UseItem(ctx context.Context, in *UseItemRequest, opts ...grpc.CallOption) (*UseItemResponse, error)
+	UpdateUsername(ctx context.Context, in *UpdateUsernameRequest, opts ...grpc.CallOption) (*PlayerProfile, error)
+	UpdateAvatarData(ctx context.Context, in *UpdateAvatarDataRequest, opts ...grpc.CallOption) (*PlayerProfile, error)
 }
 
 type profileServiceClient struct {
@@ -109,6 +113,26 @@ func (c *profileServiceClient) UseItem(ctx context.Context, in *UseItemRequest, 
 	return out, nil
 }
 
+func (c *profileServiceClient) UpdateUsername(ctx context.Context, in *UpdateUsernameRequest, opts ...grpc.CallOption) (*PlayerProfile, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlayerProfile)
+	err := c.cc.Invoke(ctx, ProfileService_UpdateUsername_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *profileServiceClient) UpdateAvatarData(ctx context.Context, in *UpdateAvatarDataRequest, opts ...grpc.CallOption) (*PlayerProfile, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlayerProfile)
+	err := c.cc.Invoke(ctx, ProfileService_UpdateAvatarData_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProfileServiceServer is the server API for ProfileService service.
 // All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
@@ -121,6 +145,8 @@ type ProfileServiceServer interface {
 	EquipItem(context.Context, *EquipItemRequest) (*InventoryItem, error)
 	UnequipItem(context.Context, *UnequipItemRequest) (*InventoryItem, error)
 	UseItem(context.Context, *UseItemRequest) (*UseItemResponse, error)
+	UpdateUsername(context.Context, *UpdateUsernameRequest) (*PlayerProfile, error)
+	UpdateAvatarData(context.Context, *UpdateAvatarDataRequest) (*PlayerProfile, error)
 	mustEmbedUnimplementedProfileServiceServer()
 }
 
@@ -148,6 +174,12 @@ func (UnimplementedProfileServiceServer) UnequipItem(context.Context, *UnequipIt
 }
 func (UnimplementedProfileServiceServer) UseItem(context.Context, *UseItemRequest) (*UseItemResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UseItem not implemented")
+}
+func (UnimplementedProfileServiceServer) UpdateUsername(context.Context, *UpdateUsernameRequest) (*PlayerProfile, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateUsername not implemented")
+}
+func (UnimplementedProfileServiceServer) UpdateAvatarData(context.Context, *UpdateAvatarDataRequest) (*PlayerProfile, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateAvatarData not implemented")
 }
 func (UnimplementedProfileServiceServer) mustEmbedUnimplementedProfileServiceServer() {}
 func (UnimplementedProfileServiceServer) testEmbeddedByValue()                        {}
@@ -278,6 +310,42 @@ func _ProfileService_UseItem_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProfileService_UpdateUsername_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateUsernameRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).UpdateUsername(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_UpdateUsername_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).UpdateUsername(ctx, req.(*UpdateUsernameRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProfileService_UpdateAvatarData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateAvatarDataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).UpdateAvatarData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_UpdateAvatarData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).UpdateAvatarData(ctx, req.(*UpdateAvatarDataRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProfileService_ServiceDesc is the grpc.ServiceDesc for ProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -308,6 +376,14 @@ var ProfileService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UseItem",
 			Handler:    _ProfileService_UseItem_Handler,
+		},
+		{
+			MethodName: "UpdateUsername",
+			Handler:    _ProfileService_UpdateUsername_Handler,
+		},
+		{
+			MethodName: "UpdateAvatarData",
+			Handler:    _ProfileService_UpdateAvatarData_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

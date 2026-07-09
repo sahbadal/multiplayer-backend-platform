@@ -2,6 +2,7 @@ package profile
 
 import (
 	"context"
+	"errors"
 
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/profile"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
@@ -141,4 +142,51 @@ func (g *GRPCServer) UseItem(ctx context.Context, req *pb.UseItemRequest) (*pb.U
 		Consumed:          remaining == 0,
 		RemainingQuantity: int32(remaining),
 	}, nil
+}
+
+func (g *GRPCServer) UpdateUsername(ctx context.Context, req *pb.UpdateUsernameRequest) (*pb.PlayerProfile, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	profile, err := g.svc.UpdateUsername(ctx, userID, req.Username)
+	if err != nil {
+
+		switch {
+
+		case errors.Is(err, ErrUsernameTaken):
+			return nil, status.Error(codes.AlreadyExists, err.Error())
+
+		case errors.Is(err, ErrUsernameAlreadySet):
+			return nil, status.Error(codes.FailedPrecondition, err.Error())
+
+		default:
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+	}
+
+	return ToProtoPlayerProfile(*profile), nil
+}
+
+func (g *GRPCServer) UpdateAvatarData(ctx context.Context, req *pb.UpdateAvatarDataRequest) (*pb.PlayerProfile, error) {
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	profile, err := g.svc.UpdateAvatarData(ctx, userID, req.AvatarData)
+	if err != nil {
+
+		switch {
+
+		case errors.Is(err, ErrInvalidAvatar):
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+
+		default:
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+	}
+
+	return ToProtoPlayerProfile(*profile), nil
 }

@@ -19,6 +19,8 @@ type ProfileManager interface {
 	UnequipItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
 	UseItem(ctx context.Context, userID, inventoryItemID string, quantity int) (int, error)
 	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
+	UpdateUsername(ctx context.Context, userID, username string) (*PlayerProfile, error)
+	UpdateAvatarData(ctx context.Context, userID, avatarData string) (*PlayerProfile, error)
 }
 
 // Concrete struct

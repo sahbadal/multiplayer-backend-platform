@@ -968,6 +968,94 @@ func (x *UseItemResponse) GetRemainingQuantity() int32 {
 	return 0
 }
 
+type UpdateUsernameRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateUsernameRequest) Reset() {
+	*x = UpdateUsernameRequest{}
+	mi := &file_proto_profile_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUsernameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUsernameRequest) ProtoMessage() {}
+
+func (x *UpdateUsernameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUsernameRequest.ProtoReflect.Descriptor instead.
+func (*UpdateUsernameRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UpdateUsernameRequest) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+type UpdateAvatarDataRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AvatarData    string                 `protobuf:"bytes,1,opt,name=avatar_data,json=avatarData,proto3" json:"avatar_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAvatarDataRequest) Reset() {
+	*x = UpdateAvatarDataRequest{}
+	mi := &file_proto_profile_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAvatarDataRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAvatarDataRequest) ProtoMessage() {}
+
+func (x *UpdateAvatarDataRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAvatarDataRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAvatarDataRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UpdateAvatarDataRequest) GetAvatarData() string {
+	if x != nil {
+		return x.AvatarData
+	}
+	return ""
+}
+
 var File_proto_profile_proto protoreflect.FileDescriptor
 
 const file_proto_profile_proto_rawDesc = "" +
@@ -1050,18 +1138,25 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\\\n" +
 	"\x0fUseItemResponse\x12\x1a\n" +
 	"\bconsumed\x18\x01 \x01(\bR\bconsumed\x12-\n" +
-	"\x12remaining_quantity\x18\x02 \x01(\x05R\x11remainingQuantity*6\n" +
+	"\x12remaining_quantity\x18\x02 \x01(\x05R\x11remainingQuantity\"3\n" +
+	"\x15UpdateUsernameRequest\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\":\n" +
+	"\x17UpdateAvatarDataRequest\x12\x1f\n" +
+	"\vavatar_data\x18\x01 \x01(\tR\n" +
+	"avatarData*6\n" +
 	"\fFriendStatus\x12\v\n" +
 	"\aPENDING\x10\x00\x12\f\n" +
 	"\bACCEPTED\x10\x01\x12\v\n" +
-	"\aBLOCKED\x10\x022\xc0\x03\n" +
+	"\aBLOCKED\x10\x022\xd8\x04\n" +
 	"\x0eProfileService\x12H\n" +
 	"\fGetInitState\x12\x1c.profile.GetInitStateRequest\x1a\x1a.profile.InitStateResponse\x12U\n" +
 	"\x13GetMatchmakingStats\x12#.profile.GetMatchmakingStatsRequest\x1a\x19.profile.MatchmakingStats\x12K\n" +
 	"\fGetInventory\x12\x1c.profile.GetInventoryRequest\x1a\x1d.profile.GetInventoryResponse\x12>\n" +
 	"\tEquipItem\x12\x19.profile.EquipItemRequest\x1a\x16.profile.InventoryItem\x12B\n" +
 	"\vUnequipItem\x12\x1b.profile.UnequipItemRequest\x1a\x16.profile.InventoryItem\x12<\n" +
-	"\aUseItem\x12\x17.profile.UseItemRequest\x1a\x18.profile.UseItemResponseBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
+	"\aUseItem\x12\x17.profile.UseItemRequest\x1a\x18.profile.UseItemResponse\x12H\n" +
+	"\x0eUpdateUsername\x12\x1e.profile.UpdateUsernameRequest\x1a\x16.profile.PlayerProfile\x12L\n" +
+	"\x10UpdateAvatarData\x12 .profile.UpdateAvatarDataRequest\x1a\x16.profile.PlayerProfileBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
 
 var (
 	file_proto_profile_proto_rawDescOnce sync.Once
@@ -1076,7 +1171,7 @@ func file_proto_profile_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_profile_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_proto_profile_proto_goTypes = []any{
 	(FriendStatus)(0),                  // 0: profile.FriendStatus
 	(*PlayerProfile)(nil),              // 1: profile.PlayerProfile
@@ -1093,6 +1188,8 @@ var file_proto_profile_proto_goTypes = []any{
 	(*UnequipItemRequest)(nil),         // 12: profile.UnequipItemRequest
 	(*UseItemRequest)(nil),             // 13: profile.UseItemRequest
 	(*UseItemResponse)(nil),            // 14: profile.UseItemResponse
+	(*UpdateUsernameRequest)(nil),      // 15: profile.UpdateUsernameRequest
+	(*UpdateAvatarDataRequest)(nil),    // 16: profile.UpdateAvatarDataRequest
 }
 var file_proto_profile_proto_depIdxs = []int32{
 	0,  // 0: profile.Friend.status:type_name -> profile.FriendStatus
@@ -1107,14 +1204,18 @@ var file_proto_profile_proto_depIdxs = []int32{
 	11, // 9: profile.ProfileService.EquipItem:input_type -> profile.EquipItemRequest
 	12, // 10: profile.ProfileService.UnequipItem:input_type -> profile.UnequipItemRequest
 	13, // 11: profile.ProfileService.UseItem:input_type -> profile.UseItemRequest
-	5,  // 12: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
-	6,  // 13: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
-	10, // 14: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
-	3,  // 15: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
-	3,  // 16: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
-	14, // 17: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
-	12, // [12:18] is the sub-list for method output_type
-	6,  // [6:12] is the sub-list for method input_type
+	15, // 12: profile.ProfileService.UpdateUsername:input_type -> profile.UpdateUsernameRequest
+	16, // 13: profile.ProfileService.UpdateAvatarData:input_type -> profile.UpdateAvatarDataRequest
+	5,  // 14: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
+	6,  // 15: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
+	10, // 16: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
+	3,  // 17: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
+	3,  // 18: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
+	14, // 19: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
+	1,  // 20: profile.ProfileService.UpdateUsername:output_type -> profile.PlayerProfile
+	1,  // 21: profile.ProfileService.UpdateAvatarData:output_type -> profile.PlayerProfile
+	14, // [14:22] is the sub-list for method output_type
+	6,  // [6:14] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
 	6,  // [6:6] is the sub-list for extension extendee
 	0,  // [0:6] is the sub-list for field type_name
@@ -1131,7 +1232,7 @@ func file_proto_profile_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_profile_proto_rawDesc), len(file_proto_profile_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

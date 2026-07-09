@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -181,4 +182,47 @@ func (s *ProfileService) GetMatchmakingStats(ctx context.Context, userID string)
 		return s.repo.GetMatchmakingStats(ctx, userID)
 	}
 	return stats, err
+}
+
+func (s *ProfileService) UpdateUsername(ctx context.Context, userID, username string) (*PlayerProfile, error) {
+
+	if err := ValidateUsername(username); err != nil {
+		return nil, err
+	}
+
+	username = strings.ToLower(strings.TrimSpace(username))
+
+	current, err := s.repo.GetPlayerProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if strings.EqualFold(current.Username, username) {
+		return nil, ErrUsernameAlreadySet
+	}
+
+	profile, err := s.repo.UpdateUsername(ctx, userID, username)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.InvalidateCache(ctx, userID)
+
+	return profile, nil
+}
+
+func (s *ProfileService) UpdateAvatarData(ctx context.Context, userID, avatarData string) (*PlayerProfile, error) {
+
+	if err := ValidateAvatarData(avatarData); err != nil {
+		return nil, err
+	}
+
+	profile, err := s.repo.UpdateAvatarData(ctx, userID, avatarData)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.InvalidateCache(ctx, userID)
+
+	return profile, nil
 }
