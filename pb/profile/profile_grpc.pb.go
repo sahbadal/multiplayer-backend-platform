@@ -27,6 +27,7 @@ const (
 	ProfileService_UseItem_FullMethodName             = "/profile.ProfileService/UseItem"
 	ProfileService_UpdateUsername_FullMethodName      = "/profile.ProfileService/UpdateUsername"
 	ProfileService_UpdateAvatarData_FullMethodName    = "/profile.ProfileService/UpdateAvatarData"
+	ProfileService_GrantReward_FullMethodName         = "/profile.ProfileService/GrantReward"
 )
 
 // ProfileServiceClient is the client API for ProfileService service.
@@ -43,6 +44,7 @@ type ProfileServiceClient interface {
 	UseItem(ctx context.Context, in *UseItemRequest, opts ...grpc.CallOption) (*UseItemResponse, error)
 	UpdateUsername(ctx context.Context, in *UpdateUsernameRequest, opts ...grpc.CallOption) (*PlayerProfile, error)
 	UpdateAvatarData(ctx context.Context, in *UpdateAvatarDataRequest, opts ...grpc.CallOption) (*PlayerProfile, error)
+	GrantReward(ctx context.Context, in *GrantRewardRequest, opts ...grpc.CallOption) (*GrantRewardResponse, error)
 }
 
 type profileServiceClient struct {
@@ -133,6 +135,16 @@ func (c *profileServiceClient) UpdateAvatarData(ctx context.Context, in *UpdateA
 	return out, nil
 }
 
+func (c *profileServiceClient) GrantReward(ctx context.Context, in *GrantRewardRequest, opts ...grpc.CallOption) (*GrantRewardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GrantRewardResponse)
+	err := c.cc.Invoke(ctx, ProfileService_GrantReward_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProfileServiceServer is the server API for ProfileService service.
 // All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
@@ -147,6 +159,7 @@ type ProfileServiceServer interface {
 	UseItem(context.Context, *UseItemRequest) (*UseItemResponse, error)
 	UpdateUsername(context.Context, *UpdateUsernameRequest) (*PlayerProfile, error)
 	UpdateAvatarData(context.Context, *UpdateAvatarDataRequest) (*PlayerProfile, error)
+	GrantReward(context.Context, *GrantRewardRequest) (*GrantRewardResponse, error)
 	mustEmbedUnimplementedProfileServiceServer()
 }
 
@@ -180,6 +193,9 @@ func (UnimplementedProfileServiceServer) UpdateUsername(context.Context, *Update
 }
 func (UnimplementedProfileServiceServer) UpdateAvatarData(context.Context, *UpdateAvatarDataRequest) (*PlayerProfile, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateAvatarData not implemented")
+}
+func (UnimplementedProfileServiceServer) GrantReward(context.Context, *GrantRewardRequest) (*GrantRewardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GrantReward not implemented")
 }
 func (UnimplementedProfileServiceServer) mustEmbedUnimplementedProfileServiceServer() {}
 func (UnimplementedProfileServiceServer) testEmbeddedByValue()                        {}
@@ -346,6 +362,24 @@ func _ProfileService_UpdateAvatarData_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProfileService_GrantReward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GrantRewardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).GrantReward(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_GrantReward_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).GrantReward(ctx, req.(*GrantRewardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProfileService_ServiceDesc is the grpc.ServiceDesc for ProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -384,6 +418,10 @@ var ProfileService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateAvatarData",
 			Handler:    _ProfileService_UpdateAvatarData_Handler,
+		},
+		{
+			MethodName: "GrantReward",
+			Handler:    _ProfileService_GrantReward_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

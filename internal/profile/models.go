@@ -60,3 +60,44 @@ type ProfileData struct {
 	FirstName string `db:"first_name" json:"firstName"`
 	LastName  string `db:"last_name" json:"lastName"`
 }
+
+type RewardItem struct {
+	ItemID   string
+	ItemType string
+	Quantity int
+	Metadata string
+}
+
+type RewardReason string
+
+const (
+	RewardReasonMission     RewardReason = "mission"
+	RewardReasonMatch       RewardReason = "match"
+	RewardReasonDailyReward RewardReason = "daily_reward"
+	RewardReasonAchievement RewardReason = "achievement"
+	RewardReasonAdmin       RewardReason = "admin"
+)
+
+type GrantRewardRequest struct {
+	XP         int64
+	Coins      int64
+	Gems       int
+	Reputation int
+	Reason     RewardReason
+	Items      []RewardItem
+	SourceID   string
+	RewardData string
+}
+
+type RewardHistory struct {
+	ID         string
+	UserID     string
+	Reason     RewardReason
+	SourceID   *string
+	XP         int64
+	Coins      int64
+	Gems       int
+	Reputation int
+	RewardData json.RawMessage
+	CreatedAt  time.Time
+}

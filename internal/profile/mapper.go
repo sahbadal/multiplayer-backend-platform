@@ -76,3 +76,17 @@ func ToProtoPlayerProfile(profile PlayerProfile) *pb.PlayerProfile {
 
 	return p
 }
+
+func ToProtoGrantRewardResponse(res *GrantRewardResponse) *pb.GrantRewardResponse {
+
+	items := make([]*pb.InventoryItem, len(res.GrantedItems))
+
+	for i, item := range res.GrantedItems {
+		items[i] = ToProtoInventoryItem(item)
+	}
+
+	return &pb.GrantRewardResponse{
+		Profile:      ToProtoPlayerProfile(res.Profile),
+		GrantedItems: items,
+	}
+}

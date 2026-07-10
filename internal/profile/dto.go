@@ -14,3 +14,8 @@ type FriendInfo struct {
 	Username string `db:"username" json:"username"`
 	Status   string `db:"status" json:"status"`
 }
+
+type GrantRewardResponse struct {
+	Profile      PlayerProfile
+	GrantedItems []InventoryItem
+}

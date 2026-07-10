@@ -112,4 +112,30 @@ const (
 	deleteEmptyInventoryItemQuery = `
 	    DELETE FROM inventory_items
 	    WHERE id = $1 AND user_id = $2 AND quantity <= 0`
+
+	lockPlayerProfileForRewardQuery = `
+	    SELECT xp
+	    FROM player_profiles
+	    WHERE user_id = $1
+	    FOR UPDATE`
+
+	grantRewardProfileQuery = `
+	    UPDATE player_profiles
+	    SET xp = xp + $2,
+		    level = $3,
+	        coins = coins + $4,
+	        gems = gems + $5,
+	        reputation = reputation + $6
+	    WHERE user_id = $1
+	    RETURNING user_id, username, avatar_data, level, xp, coins, gems, reputation,
+	              last_login_at, created_at, updated_at`
+
+	grantInventoryItemQuery = `
+	    INSERT INTO inventory_items (user_id, item_id, item_type, metadata, quantity)
+	    VALUES ($1, $2, $3, $4::jsonb, $5)
+	    ON CONFLICT (user_id, item_id)
+	    DO UPDATE SET
+		    quantity = inventory_items.quantity + EXCLUDED.quantity,
+		    metadata = EXCLUDED.metadata
+	    RETURNING id, user_id, item_id, item_type, metadata, quantity, is_equipped, acquired_at`
 )

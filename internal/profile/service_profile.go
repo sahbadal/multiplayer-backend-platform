@@ -226,3 +226,18 @@ func (s *ProfileService) UpdateAvatarData(ctx context.Context, userID, avatarDat
 
 	return profile, nil
 }
+
+func (s *ProfileService) GrantReward(ctx context.Context, userID string, req GrantRewardRequest) (*GrantRewardResponse, error) {
+	if err := ValidateReward(req); err != nil {
+		return nil, err
+	}
+
+	res, err := s.repo.GrantReward(ctx, userID, req)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.InvalidateCache(ctx, userID)
+
+	return res, nil
+}

@@ -1056,6 +1056,210 @@ func (x *UpdateAvatarDataRequest) GetAvatarData() string {
 	return ""
 }
 
+type RewardItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	ItemType      string                 `protobuf:"bytes,2,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`
+	Quantity      int32                  `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Metadata      string                 `protobuf:"bytes,4,opt,name=metadata,proto3" json:"metadata,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RewardItem) Reset() {
+	*x = RewardItem{}
+	mi := &file_proto_profile_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RewardItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RewardItem) ProtoMessage() {}
+
+func (x *RewardItem) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RewardItem.ProtoReflect.Descriptor instead.
+func (*RewardItem) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RewardItem) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *RewardItem) GetItemType() string {
+	if x != nil {
+		return x.ItemType
+	}
+	return ""
+}
+
+func (x *RewardItem) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *RewardItem) GetMetadata() string {
+	if x != nil {
+		return x.Metadata
+	}
+	return ""
+}
+
+type GrantRewardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Xp            int64                  `protobuf:"varint,1,opt,name=xp,proto3" json:"xp,omitempty"`
+	Coins         int64                  `protobuf:"varint,2,opt,name=coins,proto3" json:"coins,omitempty"`
+	Gems          int32                  `protobuf:"varint,3,opt,name=gems,proto3" json:"gems,omitempty"`
+	Reputation    int32                  `protobuf:"varint,4,opt,name=reputation,proto3" json:"reputation,omitempty"`
+	Items         []*RewardItem          `protobuf:"bytes,5,rep,name=items,proto3" json:"items,omitempty"`
+	Reason        string                 `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantRewardRequest) Reset() {
+	*x = GrantRewardRequest{}
+	mi := &file_proto_profile_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantRewardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantRewardRequest) ProtoMessage() {}
+
+func (x *GrantRewardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantRewardRequest.ProtoReflect.Descriptor instead.
+func (*GrantRewardRequest) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GrantRewardRequest) GetXp() int64 {
+	if x != nil {
+		return x.Xp
+	}
+	return 0
+}
+
+func (x *GrantRewardRequest) GetCoins() int64 {
+	if x != nil {
+		return x.Coins
+	}
+	return 0
+}
+
+func (x *GrantRewardRequest) GetGems() int32 {
+	if x != nil {
+		return x.Gems
+	}
+	return 0
+}
+
+func (x *GrantRewardRequest) GetReputation() int32 {
+	if x != nil {
+		return x.Reputation
+	}
+	return 0
+}
+
+func (x *GrantRewardRequest) GetItems() []*RewardItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *GrantRewardRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type GrantRewardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *PlayerProfile         `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	GrantedItems  []*InventoryItem       `protobuf:"bytes,2,rep,name=granted_items,json=grantedItems,proto3" json:"granted_items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantRewardResponse) Reset() {
+	*x = GrantRewardResponse{}
+	mi := &file_proto_profile_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantRewardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantRewardResponse) ProtoMessage() {}
+
+func (x *GrantRewardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantRewardResponse.ProtoReflect.Descriptor instead.
+func (*GrantRewardResponse) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GrantRewardResponse) GetProfile() *PlayerProfile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
+func (x *GrantRewardResponse) GetGrantedItems() []*InventoryItem {
+	if x != nil {
+		return x.GrantedItems
+	}
+	return nil
+}
+
 var File_proto_profile_proto protoreflect.FileDescriptor
 
 const file_proto_profile_proto_rawDesc = "" +
@@ -1143,11 +1347,29 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\busername\x18\x01 \x01(\tR\busername\":\n" +
 	"\x17UpdateAvatarDataRequest\x12\x1f\n" +
 	"\vavatar_data\x18\x01 \x01(\tR\n" +
-	"avatarData*6\n" +
+	"avatarData\"z\n" +
+	"\n" +
+	"RewardItem\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x1b\n" +
+	"\titem_type\x18\x02 \x01(\tR\bitemType\x12\x1a\n" +
+	"\bquantity\x18\x03 \x01(\x05R\bquantity\x12\x1a\n" +
+	"\bmetadata\x18\x04 \x01(\tR\bmetadata\"\xb1\x01\n" +
+	"\x12GrantRewardRequest\x12\x0e\n" +
+	"\x02xp\x18\x01 \x01(\x03R\x02xp\x12\x14\n" +
+	"\x05coins\x18\x02 \x01(\x03R\x05coins\x12\x12\n" +
+	"\x04gems\x18\x03 \x01(\x05R\x04gems\x12\x1e\n" +
+	"\n" +
+	"reputation\x18\x04 \x01(\x05R\n" +
+	"reputation\x12)\n" +
+	"\x05items\x18\x05 \x03(\v2\x13.profile.RewardItemR\x05items\x12\x16\n" +
+	"\x06reason\x18\x06 \x01(\tR\x06reason\"\x84\x01\n" +
+	"\x13GrantRewardResponse\x120\n" +
+	"\aprofile\x18\x01 \x01(\v2\x16.profile.PlayerProfileR\aprofile\x12;\n" +
+	"\rgranted_items\x18\x02 \x03(\v2\x16.profile.InventoryItemR\fgrantedItems*6\n" +
 	"\fFriendStatus\x12\v\n" +
 	"\aPENDING\x10\x00\x12\f\n" +
 	"\bACCEPTED\x10\x01\x12\v\n" +
-	"\aBLOCKED\x10\x022\xd8\x04\n" +
+	"\aBLOCKED\x10\x022\xa2\x05\n" +
 	"\x0eProfileService\x12H\n" +
 	"\fGetInitState\x12\x1c.profile.GetInitStateRequest\x1a\x1a.profile.InitStateResponse\x12U\n" +
 	"\x13GetMatchmakingStats\x12#.profile.GetMatchmakingStatsRequest\x1a\x19.profile.MatchmakingStats\x12K\n" +
@@ -1156,7 +1378,8 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\vUnequipItem\x12\x1b.profile.UnequipItemRequest\x1a\x16.profile.InventoryItem\x12<\n" +
 	"\aUseItem\x12\x17.profile.UseItemRequest\x1a\x18.profile.UseItemResponse\x12H\n" +
 	"\x0eUpdateUsername\x12\x1e.profile.UpdateUsernameRequest\x1a\x16.profile.PlayerProfile\x12L\n" +
-	"\x10UpdateAvatarData\x12 .profile.UpdateAvatarDataRequest\x1a\x16.profile.PlayerProfileBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
+	"\x10UpdateAvatarData\x12 .profile.UpdateAvatarDataRequest\x1a\x16.profile.PlayerProfile\x12H\n" +
+	"\vGrantReward\x12\x1b.profile.GrantRewardRequest\x1a\x1c.profile.GrantRewardResponseBEZCgithub.com/sahbadal/multiplayer-backend-platform/pb/profile;profileb\x06proto3"
 
 var (
 	file_proto_profile_proto_rawDescOnce sync.Once
@@ -1171,7 +1394,7 @@ func file_proto_profile_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_profile_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_proto_profile_proto_goTypes = []any{
 	(FriendStatus)(0),                  // 0: profile.FriendStatus
 	(*PlayerProfile)(nil),              // 1: profile.PlayerProfile
@@ -1190,6 +1413,9 @@ var file_proto_profile_proto_goTypes = []any{
 	(*UseItemResponse)(nil),            // 14: profile.UseItemResponse
 	(*UpdateUsernameRequest)(nil),      // 15: profile.UpdateUsernameRequest
 	(*UpdateAvatarDataRequest)(nil),    // 16: profile.UpdateAvatarDataRequest
+	(*RewardItem)(nil),                 // 17: profile.RewardItem
+	(*GrantRewardRequest)(nil),         // 18: profile.GrantRewardRequest
+	(*GrantRewardResponse)(nil),        // 19: profile.GrantRewardResponse
 }
 var file_proto_profile_proto_depIdxs = []int32{
 	0,  // 0: profile.Friend.status:type_name -> profile.FriendStatus
@@ -1198,27 +1424,32 @@ var file_proto_profile_proto_depIdxs = []int32{
 	3,  // 3: profile.InitStateResponse.inventory:type_name -> profile.InventoryItem
 	4,  // 4: profile.InitStateResponse.friends:type_name -> profile.Friend
 	3,  // 5: profile.GetInventoryResponse.items:type_name -> profile.InventoryItem
-	7,  // 6: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
-	8,  // 7: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
-	9,  // 8: profile.ProfileService.GetInventory:input_type -> profile.GetInventoryRequest
-	11, // 9: profile.ProfileService.EquipItem:input_type -> profile.EquipItemRequest
-	12, // 10: profile.ProfileService.UnequipItem:input_type -> profile.UnequipItemRequest
-	13, // 11: profile.ProfileService.UseItem:input_type -> profile.UseItemRequest
-	15, // 12: profile.ProfileService.UpdateUsername:input_type -> profile.UpdateUsernameRequest
-	16, // 13: profile.ProfileService.UpdateAvatarData:input_type -> profile.UpdateAvatarDataRequest
-	5,  // 14: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
-	6,  // 15: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
-	10, // 16: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
-	3,  // 17: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
-	3,  // 18: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
-	14, // 19: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
-	1,  // 20: profile.ProfileService.UpdateUsername:output_type -> profile.PlayerProfile
-	1,  // 21: profile.ProfileService.UpdateAvatarData:output_type -> profile.PlayerProfile
-	14, // [14:22] is the sub-list for method output_type
-	6,  // [6:14] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	17, // 6: profile.GrantRewardRequest.items:type_name -> profile.RewardItem
+	1,  // 7: profile.GrantRewardResponse.profile:type_name -> profile.PlayerProfile
+	3,  // 8: profile.GrantRewardResponse.granted_items:type_name -> profile.InventoryItem
+	7,  // 9: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
+	8,  // 10: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
+	9,  // 11: profile.ProfileService.GetInventory:input_type -> profile.GetInventoryRequest
+	11, // 12: profile.ProfileService.EquipItem:input_type -> profile.EquipItemRequest
+	12, // 13: profile.ProfileService.UnequipItem:input_type -> profile.UnequipItemRequest
+	13, // 14: profile.ProfileService.UseItem:input_type -> profile.UseItemRequest
+	15, // 15: profile.ProfileService.UpdateUsername:input_type -> profile.UpdateUsernameRequest
+	16, // 16: profile.ProfileService.UpdateAvatarData:input_type -> profile.UpdateAvatarDataRequest
+	18, // 17: profile.ProfileService.GrantReward:input_type -> profile.GrantRewardRequest
+	5,  // 18: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
+	6,  // 19: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
+	10, // 20: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
+	3,  // 21: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
+	3,  // 22: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
+	14, // 23: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
+	1,  // 24: profile.ProfileService.UpdateUsername:output_type -> profile.PlayerProfile
+	1,  // 25: profile.ProfileService.UpdateAvatarData:output_type -> profile.PlayerProfile
+	19, // 26: profile.ProfileService.GrantReward:output_type -> profile.GrantRewardResponse
+	18, // [18:27] is the sub-list for method output_type
+	9,  // [9:18] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_proto_profile_proto_init() }
@@ -1232,7 +1463,7 @@ func file_proto_profile_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_profile_proto_rawDesc), len(file_proto_profile_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

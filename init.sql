@@ -97,10 +97,26 @@ CREATE TABLE IF NOT EXISTS friends (
     CHECK (user_id <> friend_id)
 );
 
+-- Table: reward_history
+CREATE TABLE IF NOT EXISTS reward_history (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason VARCHAR(32) NOT NULL,
+    source_id VARCHAR(128),
+    xp BIGINT NOT NULL DEFAULT 0,
+    coins BIGINT NOT NULL DEFAULT 0,
+    gems INT NOT NULL DEFAULT 0,
+    reputation INT NOT NULL DEFAULT 0,
+    reward_data JSONB DEFAULT '{}',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_inventory_type ON inventory_items(user_id, item_type);
 CREATE INDEX IF NOT EXISTS idx_friends_status ON friends(user_id, status);
 CREATE INDEX idx_friends_user ON friends(user_id);
+CREATE INDEX IF NOT EXISTS idx_reward_history_user ON reward_history(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reward_history_reason ON reward_history(reason);
 
 -- Auto-update updated_at helper
 CREATE OR REPLACE FUNCTION set_updated_at() RETURNS TRIGGER AS $$

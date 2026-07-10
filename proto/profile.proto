@@ -85,6 +85,8 @@ service ProfileService {
 
     rpc UpdateUsername (UpdateUsernameRequest) returns (PlayerProfile);
     rpc UpdateAvatarData (UpdateAvatarDataRequest) returns (PlayerProfile);
+
+    rpc GrantReward (GrantRewardRequest) returns (GrantRewardResponse);
 }
 
 message GetInitStateRequest {}
@@ -127,4 +129,25 @@ message UpdateUsernameRequest {
 
 message UpdateAvatarDataRequest {
   string avatar_data = 1;
+}
+
+message RewardItem {
+  string item_id = 1;
+  string item_type = 2;
+  int32 quantity = 3;
+  string metadata = 4;
+}
+
+message GrantRewardRequest {
+  int64 xp = 1;
+  int64 coins = 2;
+  int32 gems = 3;
+  int32 reputation = 4;
+  repeated RewardItem items = 5;
+  string reason = 6;
+}
+
+message GrantRewardResponse {
+  PlayerProfile profile = 1;
+  repeated InventoryItem granted_items = 2;
 }

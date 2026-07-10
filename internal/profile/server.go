@@ -190,3 +190,36 @@ func (g *GRPCServer) UpdateAvatarData(ctx context.Context, req *pb.UpdateAvatarD
 
 	return ToProtoPlayerProfile(*profile), nil
 }
+
+func (g *GRPCServer) GrantReward(ctx context.Context, req *pb.GrantRewardRequest) (*pb.GrantRewardResponse, error) {
+
+	userID, err := middleware.GetUserID(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, err.Error())
+	}
+
+	reward := GrantRewardRequest{
+		XP:         req.Xp,
+		Coins:      req.Coins,
+		Gems:       int(req.Gems),
+		Reputation: int(req.Reputation),
+		Reason:     RewardReason(req.Reason),
+	}
+
+	for _, item := range req.Items {
+
+		reward.Items = append(reward.Items, RewardItem{
+			ItemID:   item.ItemId,
+			ItemType: item.ItemType,
+			Quantity: int(item.Quantity),
+			Metadata: item.Metadata,
+		})
+	}
+
+	res, err := g.svc.GrantReward(ctx, userID, reward)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	return ToProtoGrantRewardResponse(res), nil
+}

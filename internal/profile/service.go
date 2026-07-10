@@ -21,6 +21,7 @@ type ProfileManager interface {
 	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
 	UpdateUsername(ctx context.Context, userID, username string) (*PlayerProfile, error)
 	UpdateAvatarData(ctx context.Context, userID, avatarData string) (*PlayerProfile, error)
+	GrantReward(ctx context.Context, userID string, req GrantRewardRequest) (*GrantRewardResponse, error)
 }
 
 // Concrete struct

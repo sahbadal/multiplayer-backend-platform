@@ -34,6 +34,7 @@ type PlayerRepository interface {
 	EquipInventoryItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
 	UnequipInventoryItem(ctx context.Context, userID, inventoryItemID string) (*InventoryItem, error)
 	UseInventoryItem(ctx context.Context, userID, inventoryItemID string, quantity int) (int, error)
+	GrantReward(ctx context.Context, userID string, req GrantRewardRequest) (*GrantRewardResponse, error)
 	GetMatchmakingStats(ctx context.Context, userID string) (*PlayerStats, error)
 }
 
@@ -290,4 +291,65 @@ func (r *postgresPlayerRepository) UpdateAvatarData(ctx context.Context, userID,
 		return nil, fmt.Errorf("update avatar data: %w", err)
 	}
 	return &profile, nil
+}
+
+func (r *postgresPlayerRepository) GrantReward(ctx context.Context, userID string, req GrantRewardRequest) (*GrantRewardResponse, error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin reward tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	var currentXP int64
+	if err := tx.QueryRow(ctx, lockPlayerProfileForRewardQuery, userID).Scan(&currentXP); err != nil {
+		return nil, fmt.Errorf("lock player profile: %w", err)
+	}
+
+	newXP := currentXP + req.XP
+	newLevel := CalculateLevelFromXP(newXP)
+
+	var profile PlayerProfile
+	if err := pgxscan.Get(ctx, tx, &profile,
+		grantRewardProfileQuery,
+		userID,
+		req.XP,
+		newLevel,
+		req.Coins,
+		req.Gems,
+		req.Reputation,
+	); err != nil {
+		return nil, fmt.Errorf("grant profile reward: %w", err)
+	}
+
+	grantedItems := make([]InventoryItem, 0, len(req.Items))
+
+	for _, rewardItem := range req.Items {
+		metadata := rewardItem.Metadata
+		if metadata == "" {
+			metadata = "{}"
+		}
+
+		var item InventoryItem
+		if err := pgxscan.Get(ctx, tx, &item,
+			grantInventoryItemQuery,
+			userID,
+			rewardItem.ItemID,
+			rewardItem.ItemType,
+			metadata,
+			rewardItem.Quantity,
+		); err != nil {
+			return nil, fmt.Errorf("grant inventory item: %w", err)
+		}
+
+		grantedItems = append(grantedItems, item)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit reward tx: %w", err)
+	}
+
+	return &GrantRewardResponse{
+		Profile:      profile,
+		GrantedItems: grantedItems,
+	}, nil
 }
