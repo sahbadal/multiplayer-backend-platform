@@ -1282,17 +1282,112 @@ func (x *GrantRewardRequest) GetRewardData() string {
 	return ""
 }
 
+type ProgressionState struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Level              int32                  `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`
+	TotalXp            int64                  `protobuf:"varint,2,opt,name=total_xp,json=totalXp,proto3" json:"total_xp,omitempty"`
+	CurrentLevelXp     int64                  `protobuf:"varint,3,opt,name=current_level_xp,json=currentLevelXp,proto3" json:"current_level_xp,omitempty"`
+	NextLevelXp        int64                  `protobuf:"varint,4,opt,name=next_level_xp,json=nextLevelXp,proto3" json:"next_level_xp,omitempty"`
+	ProgressXp         int64                  `protobuf:"varint,5,opt,name=progress_xp,json=progressXp,proto3" json:"progress_xp,omitempty"`
+	RequiredXp         int64                  `protobuf:"varint,6,opt,name=required_xp,json=requiredXp,proto3" json:"required_xp,omitempty"`
+	ProgressPercentage float64                `protobuf:"fixed64,7,opt,name=progress_percentage,json=progressPercentage,proto3" json:"progress_percentage,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ProgressionState) Reset() {
+	*x = ProgressionState{}
+	mi := &file_proto_profile_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProgressionState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProgressionState) ProtoMessage() {}
+
+func (x *ProgressionState) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_profile_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProgressionState.ProtoReflect.Descriptor instead.
+func (*ProgressionState) Descriptor() ([]byte, []int) {
+	return file_proto_profile_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ProgressionState) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *ProgressionState) GetTotalXp() int64 {
+	if x != nil {
+		return x.TotalXp
+	}
+	return 0
+}
+
+func (x *ProgressionState) GetCurrentLevelXp() int64 {
+	if x != nil {
+		return x.CurrentLevelXp
+	}
+	return 0
+}
+
+func (x *ProgressionState) GetNextLevelXp() int64 {
+	if x != nil {
+		return x.NextLevelXp
+	}
+	return 0
+}
+
+func (x *ProgressionState) GetProgressXp() int64 {
+	if x != nil {
+		return x.ProgressXp
+	}
+	return 0
+}
+
+func (x *ProgressionState) GetRequiredXp() int64 {
+	if x != nil {
+		return x.RequiredXp
+	}
+	return 0
+}
+
+func (x *ProgressionState) GetProgressPercentage() float64 {
+	if x != nil {
+		return x.ProgressPercentage
+	}
+	return 0
+}
+
 type GrantRewardResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Profile       *PlayerProfile         `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	GrantedItems  []*InventoryItem       `protobuf:"bytes,2,rep,name=granted_items,json=grantedItems,proto3" json:"granted_items,omitempty"`
+	Progression   *ProgressionState      `protobuf:"bytes,3,opt,name=progression,proto3" json:"progression,omitempty"`
+	LeveledUp     bool                   `protobuf:"varint,4,opt,name=leveled_up,json=leveledUp,proto3" json:"leveled_up,omitempty"`
+	PreviousLevel int32                  `protobuf:"varint,5,opt,name=previous_level,json=previousLevel,proto3" json:"previous_level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GrantRewardResponse) Reset() {
 	*x = GrantRewardResponse{}
-	mi := &file_proto_profile_proto_msgTypes[18]
+	mi := &file_proto_profile_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1304,7 +1399,7 @@ func (x *GrantRewardResponse) String() string {
 func (*GrantRewardResponse) ProtoMessage() {}
 
 func (x *GrantRewardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_profile_proto_msgTypes[18]
+	mi := &file_proto_profile_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1317,7 +1412,7 @@ func (x *GrantRewardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantRewardResponse.ProtoReflect.Descriptor instead.
 func (*GrantRewardResponse) Descriptor() ([]byte, []int) {
-	return file_proto_profile_proto_rawDescGZIP(), []int{18}
+	return file_proto_profile_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GrantRewardResponse) GetProfile() *PlayerProfile {
@@ -1332,6 +1427,27 @@ func (x *GrantRewardResponse) GetGrantedItems() []*InventoryItem {
 		return x.GrantedItems
 	}
 	return nil
+}
+
+func (x *GrantRewardResponse) GetProgression() *ProgressionState {
+	if x != nil {
+		return x.Progression
+	}
+	return nil
+}
+
+func (x *GrantRewardResponse) GetLeveledUp() bool {
+	if x != nil {
+		return x.LeveledUp
+	}
+	return false
+}
+
+func (x *GrantRewardResponse) GetPreviousLevel() int32 {
+	if x != nil {
+		return x.PreviousLevel
+	}
+	return 0
 }
 
 var File_proto_profile_proto protoreflect.FileDescriptor
@@ -1439,10 +1555,24 @@ const file_proto_profile_proto_rawDesc = "" +
 	"\x06reason\x18\x06 \x01(\x0e2\x15.profile.RewardReasonR\x06reason\x12\x1b\n" +
 	"\tsource_id\x18\a \x01(\tR\bsourceId\x12\x1f\n" +
 	"\vreward_data\x18\b \x01(\tR\n" +
-	"rewardData\"\x84\x01\n" +
+	"rewardData\"\x84\x02\n" +
+	"\x10ProgressionState\x12\x14\n" +
+	"\x05level\x18\x01 \x01(\x05R\x05level\x12\x19\n" +
+	"\btotal_xp\x18\x02 \x01(\x03R\atotalXp\x12(\n" +
+	"\x10current_level_xp\x18\x03 \x01(\x03R\x0ecurrentLevelXp\x12\"\n" +
+	"\rnext_level_xp\x18\x04 \x01(\x03R\vnextLevelXp\x12\x1f\n" +
+	"\vprogress_xp\x18\x05 \x01(\x03R\n" +
+	"progressXp\x12\x1f\n" +
+	"\vrequired_xp\x18\x06 \x01(\x03R\n" +
+	"requiredXp\x12/\n" +
+	"\x13progress_percentage\x18\a \x01(\x01R\x12progressPercentage\"\x87\x02\n" +
 	"\x13GrantRewardResponse\x120\n" +
 	"\aprofile\x18\x01 \x01(\v2\x16.profile.PlayerProfileR\aprofile\x12;\n" +
-	"\rgranted_items\x18\x02 \x03(\v2\x16.profile.InventoryItemR\fgrantedItems*6\n" +
+	"\rgranted_items\x18\x02 \x03(\v2\x16.profile.InventoryItemR\fgrantedItems\x12;\n" +
+	"\vprogression\x18\x03 \x01(\v2\x19.profile.ProgressionStateR\vprogression\x12\x1d\n" +
+	"\n" +
+	"leveled_up\x18\x04 \x01(\bR\tleveledUp\x12%\n" +
+	"\x0eprevious_level\x18\x05 \x01(\x05R\rpreviousLevel*6\n" +
 	"\fFriendStatus\x12\v\n" +
 	"\aPENDING\x10\x00\x12\f\n" +
 	"\bACCEPTED\x10\x01\x12\v\n" +
@@ -1478,7 +1608,7 @@ func file_proto_profile_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_profile_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_proto_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_proto_profile_proto_goTypes = []any{
 	(FriendStatus)(0),                  // 0: profile.FriendStatus
 	(RewardReason)(0),                  // 1: profile.RewardReason
@@ -1500,7 +1630,8 @@ var file_proto_profile_proto_goTypes = []any{
 	(*UpdateAvatarDataRequest)(nil),    // 17: profile.UpdateAvatarDataRequest
 	(*RewardItem)(nil),                 // 18: profile.RewardItem
 	(*GrantRewardRequest)(nil),         // 19: profile.GrantRewardRequest
-	(*GrantRewardResponse)(nil),        // 20: profile.GrantRewardResponse
+	(*ProgressionState)(nil),           // 20: profile.ProgressionState
+	(*GrantRewardResponse)(nil),        // 21: profile.GrantRewardResponse
 }
 var file_proto_profile_proto_depIdxs = []int32{
 	0,  // 0: profile.Friend.status:type_name -> profile.FriendStatus
@@ -1513,29 +1644,30 @@ var file_proto_profile_proto_depIdxs = []int32{
 	1,  // 7: profile.GrantRewardRequest.reason:type_name -> profile.RewardReason
 	2,  // 8: profile.GrantRewardResponse.profile:type_name -> profile.PlayerProfile
 	4,  // 9: profile.GrantRewardResponse.granted_items:type_name -> profile.InventoryItem
-	8,  // 10: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
-	9,  // 11: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
-	10, // 12: profile.ProfileService.GetInventory:input_type -> profile.GetInventoryRequest
-	12, // 13: profile.ProfileService.EquipItem:input_type -> profile.EquipItemRequest
-	13, // 14: profile.ProfileService.UnequipItem:input_type -> profile.UnequipItemRequest
-	14, // 15: profile.ProfileService.UseItem:input_type -> profile.UseItemRequest
-	16, // 16: profile.ProfileService.UpdateUsername:input_type -> profile.UpdateUsernameRequest
-	17, // 17: profile.ProfileService.UpdateAvatarData:input_type -> profile.UpdateAvatarDataRequest
-	19, // 18: profile.ProfileService.GrantReward:input_type -> profile.GrantRewardRequest
-	6,  // 19: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
-	7,  // 20: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
-	11, // 21: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
-	4,  // 22: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
-	4,  // 23: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
-	15, // 24: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
-	2,  // 25: profile.ProfileService.UpdateUsername:output_type -> profile.PlayerProfile
-	2,  // 26: profile.ProfileService.UpdateAvatarData:output_type -> profile.PlayerProfile
-	20, // 27: profile.ProfileService.GrantReward:output_type -> profile.GrantRewardResponse
-	19, // [19:28] is the sub-list for method output_type
-	10, // [10:19] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	20, // 10: profile.GrantRewardResponse.progression:type_name -> profile.ProgressionState
+	8,  // 11: profile.ProfileService.GetInitState:input_type -> profile.GetInitStateRequest
+	9,  // 12: profile.ProfileService.GetMatchmakingStats:input_type -> profile.GetMatchmakingStatsRequest
+	10, // 13: profile.ProfileService.GetInventory:input_type -> profile.GetInventoryRequest
+	12, // 14: profile.ProfileService.EquipItem:input_type -> profile.EquipItemRequest
+	13, // 15: profile.ProfileService.UnequipItem:input_type -> profile.UnequipItemRequest
+	14, // 16: profile.ProfileService.UseItem:input_type -> profile.UseItemRequest
+	16, // 17: profile.ProfileService.UpdateUsername:input_type -> profile.UpdateUsernameRequest
+	17, // 18: profile.ProfileService.UpdateAvatarData:input_type -> profile.UpdateAvatarDataRequest
+	19, // 19: profile.ProfileService.GrantReward:input_type -> profile.GrantRewardRequest
+	6,  // 20: profile.ProfileService.GetInitState:output_type -> profile.InitStateResponse
+	7,  // 21: profile.ProfileService.GetMatchmakingStats:output_type -> profile.MatchmakingStats
+	11, // 22: profile.ProfileService.GetInventory:output_type -> profile.GetInventoryResponse
+	4,  // 23: profile.ProfileService.EquipItem:output_type -> profile.InventoryItem
+	4,  // 24: profile.ProfileService.UnequipItem:output_type -> profile.InventoryItem
+	15, // 25: profile.ProfileService.UseItem:output_type -> profile.UseItemResponse
+	2,  // 26: profile.ProfileService.UpdateUsername:output_type -> profile.PlayerProfile
+	2,  // 27: profile.ProfileService.UpdateAvatarData:output_type -> profile.PlayerProfile
+	21, // 28: profile.ProfileService.GrantReward:output_type -> profile.GrantRewardResponse
+	20, // [20:29] is the sub-list for method output_type
+	11, // [11:20] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_proto_profile_proto_init() }
@@ -1549,7 +1681,7 @@ func file_proto_profile_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_profile_proto_rawDesc), len(file_proto_profile_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

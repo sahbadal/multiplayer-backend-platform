@@ -101,3 +101,13 @@ type RewardHistory struct {
 	RewardData json.RawMessage
 	CreatedAt  time.Time
 }
+
+type ProgressionState struct {
+	Level              int
+	TotalXP            int64
+	CurrentLevelXP     int64
+	NextLevelXP        int64
+	ProgressXP         int64
+	RequiredXP         int64
+	ProgressPercentage float64
+}

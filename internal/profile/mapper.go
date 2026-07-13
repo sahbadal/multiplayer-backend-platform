@@ -86,8 +86,22 @@ func ToProtoGrantRewardResponse(res *GrantRewardResponse) *pb.GrantRewardRespons
 	}
 
 	return &pb.GrantRewardResponse{
-		Profile:      ToProtoPlayerProfile(res.Profile),
-		GrantedItems: items,
+		Profile:       ToProtoPlayerProfile(res.Profile),
+		GrantedItems:  items,
+		Progression:   ToProtoProgressionState(res.Progression),
+		LeveledUp:     res.LeveledUp,
+		PreviousLevel: int32(res.PreviousLevel),
+	}
+}
+func ToProtoProgressionState(state ProgressionState) *pb.ProgressionState {
+	return &pb.ProgressionState{
+		Level:              int32(state.Level),
+		TotalXp:            state.TotalXP,
+		CurrentLevelXp:     state.CurrentLevelXP,
+		NextLevelXp:        state.NextLevelXP,
+		ProgressXp:         state.ProgressXP,
+		RequiredXp:         state.RequiredXP,
+		ProgressPercentage: state.ProgressPercentage,
 	}
 }
 

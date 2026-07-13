@@ -158,7 +158,20 @@ message GrantRewardRequest {
   string reward_data = 8;
 }
 
+message ProgressionState {
+  int32 level = 1;
+  int64 total_xp = 2;
+  int64 current_level_xp = 3;
+  int64 next_level_xp = 4;
+  int64 progress_xp = 5;
+  int64 required_xp = 6;
+  double progress_percentage = 7;
+}
+
 message GrantRewardResponse {
   PlayerProfile profile = 1;
   repeated InventoryItem granted_items = 2;
+  ProgressionState progression = 3;
+  bool leveled_up = 4;
+  int32 previous_level = 5;
 }

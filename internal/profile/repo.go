@@ -333,6 +333,7 @@ func (r *postgresPlayerRepository) GrantReward(ctx context.Context, userID strin
 		return nil, fmt.Errorf("lock player profile: %w", err)
 	}
 
+	previousLevel := CalculateLevelFromXP(currentXP)
 	newXP := currentXP + req.XP
 	newLevel := CalculateLevelFromXP(newXP)
 
@@ -377,7 +378,10 @@ func (r *postgresPlayerRepository) GrantReward(ctx context.Context, userID strin
 	}
 
 	return &GrantRewardResponse{
-		Profile:      profile,
-		GrantedItems: grantedItems,
+		Profile:       profile,
+		GrantedItems:  grantedItems,
+		Progression:   BuildProgression(profile.XP),
+		LeveledUp:     newLevel > previousLevel,
+		PreviousLevel: previousLevel,
 	}, nil
 }

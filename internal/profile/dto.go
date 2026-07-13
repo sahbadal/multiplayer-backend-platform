@@ -16,6 +16,9 @@ type FriendInfo struct {
 }
 
 type GrantRewardResponse struct {
-	Profile      PlayerProfile
-	GrantedItems []InventoryItem
+	Profile       PlayerProfile
+	GrantedItems  []InventoryItem
+	Progression   ProgressionState
+	LeveledUp     bool
+	PreviousLevel int
 }
