@@ -203,7 +203,9 @@ func (g *GRPCServer) GrantReward(ctx context.Context, req *pb.GrantRewardRequest
 		Coins:      req.Coins,
 		Gems:       int(req.Gems),
 		Reputation: int(req.Reputation),
-		Reason:     RewardReason(req.Reason),
+		Reason:     rewardReasonFromProto(req.Reason),
+		SourceID:   req.SourceId,
+		RewardData: req.RewardData,
 	}
 
 	for _, item := range req.Items {
@@ -218,7 +220,13 @@ func (g *GRPCServer) GrantReward(ctx context.Context, req *pb.GrantRewardRequest
 
 	res, err := g.svc.GrantReward(ctx, userID, reward)
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
+		switch {
+		case errors.Is(err, ErrRewardAlreadyGranted):
+			return nil, status.Error(codes.AlreadyExists, err.Error())
+
+		default:
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
 	}
 
 	return ToProtoGrantRewardResponse(res), nil

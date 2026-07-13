@@ -102,13 +102,15 @@ CREATE TABLE IF NOT EXISTS reward_history (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     reason VARCHAR(32) NOT NULL,
-    source_id VARCHAR(128),
+    source_id VARCHAR(128) NOT NULL,
     xp BIGINT NOT NULL DEFAULT 0,
     coins BIGINT NOT NULL DEFAULT 0,
     gems INT NOT NULL DEFAULT 0,
     reputation INT NOT NULL DEFAULT 0,
     reward_data JSONB DEFAULT '{}',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (user_id, reason, source_id)
 );
 
 -- Indexes for performance

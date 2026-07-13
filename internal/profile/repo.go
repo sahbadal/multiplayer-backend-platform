@@ -300,6 +300,34 @@ func (r *postgresPlayerRepository) GrantReward(ctx context.Context, userID strin
 	}
 	defer tx.Rollback(ctx)
 
+	rewardData := req.RewardData
+	if rewardData == "" {
+		rewardData = "{}"
+	}
+
+	var history RewardHistory
+	if err := pgxscan.Get(
+		ctx,
+		tx,
+		&history,
+		insertRewardHistoryQuery,
+		userID,
+		req.Reason,
+		req.SourceID,
+		req.XP,
+		req.Coins,
+		req.Gems,
+		req.Reputation,
+		rewardData,
+	); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, ErrRewardAlreadyGranted
+		}
+
+		return nil, fmt.Errorf("insert reward history: %w", err)
+	}
+
 	var currentXP int64
 	if err := tx.QueryRow(ctx, lockPlayerProfileForRewardQuery, userID).Scan(&currentXP); err != nil {
 		return nil, fmt.Errorf("lock player profile: %w", err)

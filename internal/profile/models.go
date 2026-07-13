@@ -93,7 +93,7 @@ type RewardHistory struct {
 	ID         string
 	UserID     string
 	Reason     RewardReason
-	SourceID   *string
+	SourceID   string
 	XP         int64
 	Coins      int64
 	Gems       int

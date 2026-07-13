@@ -90,3 +90,20 @@ func ToProtoGrantRewardResponse(res *GrantRewardResponse) *pb.GrantRewardRespons
 		GrantedItems: items,
 	}
 }
+
+func rewardReasonFromProto(reason pb.RewardReason) RewardReason {
+	switch reason {
+	case pb.RewardReason_REWARD_REASON_MISSION:
+		return RewardReasonMission
+	case pb.RewardReason_REWARD_REASON_MATCH:
+		return RewardReasonMatch
+	case pb.RewardReason_REWARD_REASON_DAILY_REWARD:
+		return RewardReasonDailyReward
+	case pb.RewardReason_REWARD_REASON_ACHIEVEMENT:
+		return RewardReasonAchievement
+	case pb.RewardReason_REWARD_REASON_ADMIN:
+		return RewardReasonAdmin
+	default:
+		return ""
+	}
+}

@@ -53,6 +53,15 @@ enum FriendStatus {
   BLOCKED  = 2;
 }
 
+enum RewardReason {
+  REWARD_REASON_UNKNOWN = 0;
+  REWARD_REASON_MISSION = 1;
+  REWARD_REASON_MATCH = 2;
+  REWARD_REASON_DAILY_REWARD = 3;
+  REWARD_REASON_ACHIEVEMENT = 4;
+  REWARD_REASON_ADMIN = 5;
+}
+
 message Friend {
   string friend_id = 1;
   string username  = 2;
@@ -144,7 +153,9 @@ message GrantRewardRequest {
   int32 gems = 3;
   int32 reputation = 4;
   repeated RewardItem items = 5;
-  string reason = 6;
+  RewardReason reason = 6;
+  string source_id = 7;
+  string reward_data = 8;
 }
 
 message GrantRewardResponse {

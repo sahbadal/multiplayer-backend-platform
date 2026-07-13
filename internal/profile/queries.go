@@ -130,6 +130,11 @@ const (
 	    RETURNING user_id, username, avatar_data, level, xp, coins, gems, reputation,
 	              last_login_at, created_at, updated_at`
 
+	insertRewardHistoryQuery = `
+	    INSERT INTO reward_history (user_id, reason, source_id, xp, coins, gems, reputation, reward_data)
+	    VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+	    RETURNING id, user_id, reason, source_id, xp, coins, gems, reputation, reward_data, created_at`
+
 	grantInventoryItemQuery = `
 	    INSERT INTO inventory_items (user_id, item_id, item_type, metadata, quantity)
 	    VALUES ($1, $2, $3, $4::jsonb, $5)

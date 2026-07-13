@@ -43,6 +43,10 @@ func ValidateReward(req GrantRewardRequest) error {
 		return err
 	}
 
+	if strings.TrimSpace(req.SourceID) == "" {
+		return errors.New("source_id is required")
+	}
+
 	if req.RewardData != "" && !json.Valid([]byte(req.RewardData)) {
 		return errors.New("invalid reward data")
 	}
