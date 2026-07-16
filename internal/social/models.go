@@ -59,6 +59,11 @@ const (
 	EventMatchQueueJoin  = "match.queue_join"
 	EventMatchQueueLeave = "match.queue_leave"
 
+	EventNotificationList        = "notification.list"
+	EventNotificationUnreadCount = "notification.unread_count"
+	EventNotificationMarkRead    = "notification.mark_read"
+	EventNotificationMarkAllRead = "notification.mark_all_read"
+
 	EventPing = "ping"
 )
 
@@ -84,6 +89,12 @@ const (
 	EventPartyStateUpd         = "party.state.updated"
 	EventSessionResumed        = "session.resumed"
 	EventPresenceStatusUpdated = "presence.status.updated"
+
+	EventNotificationCreated       = "notification.created"
+	EventNotificationListResult    = "notification.list.result"
+	EventNotificationUnreadResult  = "notification.unread_count.result"
+	EventNotificationMarkedRead    = "notification.marked_read"
+	EventNotificationAllMarkedRead = "notification.all_marked_read"
 
 	EventPong  = "pong"
 	EventError = "error"

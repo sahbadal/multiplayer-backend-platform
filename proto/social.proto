@@ -43,6 +43,19 @@ enum MessageType {
   ERROR                    = 28;
   SESSION_RESUMED = 29;
   PRESENCE_STATUS_UPDATED = 30;
+
+    // Client → Server (Notifications)
+  NOTIFICATION_LIST          = 31;
+  NOTIFICATION_UNREAD_COUNT  = 32;
+  NOTIFICATION_MARK_READ     = 33;
+  NOTIFICATION_MARK_ALL_READ = 34;
+
+  // Server → Client (Notifications)
+  NOTIFICATION_CREATED          = 35;
+  NOTIFICATION_LIST_RESULT      = 36;
+  NOTIFICATION_UNREAD_RESULT    = 37;
+  NOTIFICATION_MARKED_READ      = 38;
+  NOTIFICATION_ALL_MARKED_READ  = 39;
 }
 
 // Client → Server Envelope 
@@ -62,6 +75,9 @@ message ClientMessage {
     PartyChatPayload     party_chat      = 10;
     DirectChatPayload    direct_chat     = 11;
     MatchAcceptPayload   match_accept    = 12;
+
+    NotificationListPayload     notification_list          = 13;
+    NotificationMarkReadPayload notification_mark_read     = 14;
   }
 }
 
@@ -90,6 +106,12 @@ message ServerMessage {
     PartyStateUpdatedEvent     party_state_updated   = 17;
     SessionResumedEvent        session_resumed = 18;
     PresenceStatusUpdatedEvent presence_status_updated = 19;
+
+    NotificationEvent               notification_created         = 20;
+    NotificationListResultEvent     notification_list_result     = 21;
+    NotificationUnreadResultEvent   notification_unread_result   = 22;
+    NotificationEvent               notification_marked_read     = 23;
+    NotificationAllReadResultEvent  notification_all_marked_read = 24;
 
   }
 }
@@ -178,4 +200,41 @@ message SessionResumedEvent {
 message PresenceStatusUpdatedEvent {
   string user_id = 1;
   string status  = 2;
+}
+
+// Notification Payloads & Events
+
+message NotificationListPayload {
+  bool unread_only = 1;
+  int32 limit       = 2;
+  int32 offset      = 3;
+}
+
+message NotificationMarkReadPayload {
+  string notification_id = 1;
+}
+
+message NotificationEvent {
+  string id          = 1;
+  string user_id     = 2;
+  string type        = 3;
+  string title       = 4;
+  string message     = 5;
+  string data_json   = 6;
+  string source_id   = 7;
+  bool is_read       = 8;
+  int64 created_at   = 9;
+  int64 read_at      = 10;
+}
+
+message NotificationListResultEvent {
+  repeated NotificationEvent items = 1;
+}
+
+message NotificationUnreadResultEvent {
+  int64 count = 1;
+}
+
+message NotificationAllReadResultEvent {
+  int64 updated_count = 1;
 }

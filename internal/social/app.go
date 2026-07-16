@@ -10,20 +10,22 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/internal/notification"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 	"github.com/valkey-io/valkey-go"
 )
 
 type App struct {
-	HTTP        *http.Server
-	hub         *Hub
-	pubsub      *PubSubService
-	matchEvents *MatchEventSubscriber
-	matchmaker  *MatchmakerClient
-	profile     *ProfileClient
-	db          *pgxpool.Pool
-	valkey      valkey.Client
+	HTTP          *http.Server
+	hub           *Hub
+	pubsub        *PubSubService
+	matchEvents   *MatchEventSubscriber
+	matchmaker    *MatchmakerClient
+	profile       *ProfileClient
+	notifications notification.Service
+	db            *pgxpool.Pool
+	valkey        valkey.Client
 }
 
 func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*App, error) {
@@ -42,6 +44,10 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	pubsub := NewPubSubService(wsStore, hub)
 	matchEvents := NewMatchEventSubscriber(wsStore, hub, pubsub, repo, presence)
 
+	notificationRepo := notification.NewRepository(db)
+	notificationDelivery := NewNotificationDelivery(hub, pubsub)
+	notificationSvc := notification.NewService(notificationRepo, notificationDelivery)
+
 	authSvc, err := NewAuthService(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("auth service: %w", err)
@@ -57,9 +63,10 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 		return nil, fmt.Errorf("profile client: %w", err)
 	}
 
+	notificationHandler := NewNotificationHandler(notificationSvc)
 	socialSvc := NewSocialHandler(hub, pubsub, presence, repo, baseStore, matchmakerClient, profileClient)
-	party := NewPartyHandler(hub, pubsub, repo)
-	router := NewRouter(socialSvc, party, presence)
+	party := NewPartyHandler(hub, pubsub, repo, notificationSvc)
+	router := NewRouter(socialSvc, party, presence, notificationHandler)
 	handler := NewWSHandler(hub, router, presence, pubsub, repo, cfg, matchmakerClient)
 
 	// Routes
@@ -87,13 +94,14 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	).Get("/ws", handler.ServeHTTP)
 
 	return &App{
-		hub:         hub,
-		pubsub:      pubsub,
-		matchEvents: matchEvents,
-		matchmaker:  matchmakerClient,
-		profile:     profileClient,
-		db:          db,
-		valkey:      valkeyClient,
+		hub:           hub,
+		pubsub:        pubsub,
+		matchEvents:   matchEvents,
+		matchmaker:    matchmakerClient,
+		profile:       profileClient,
+		notifications: notificationSvc,
+		db:            db,
+		valkey:        valkeyClient,
 		HTTP: &http.Server{
 			Addr:         ":" + cfg.PortSocial,
 			Handler:      r,

@@ -6,16 +6,18 @@ import (
 )
 
 type Router struct {
-	social   *SocialHandler
-	party    *PartyHandler
-	presence *PresenceStore
+	social       *SocialHandler
+	party        *PartyHandler
+	presence     *PresenceStore
+	notification *NotificationHandler
 }
 
-func NewRouter(social *SocialHandler, party *PartyHandler, presence *PresenceStore) *Router {
+func NewRouter(social *SocialHandler, party *PartyHandler, presence *PresenceStore, notification *NotificationHandler) *Router {
 	return &Router{
-		social:   social,
-		party:    party,
-		presence: presence,
+		social:       social,
+		party:        party,
+		presence:     presence,
+		notification: notification,
 	}
 }
 
@@ -65,6 +67,19 @@ func (r *Router) Handle(ctx context.Context, client *Client, msg IncomingMessage
 
 	case EventMatchAccept:
 		r.social.HandleMatchAccept(ctx, client, msg.Payload)
+
+	// Notifications
+	case EventNotificationList:
+		r.notification.HandleList(ctx, client, msg.Payload)
+
+	case EventNotificationUnreadCount:
+		r.notification.HandleUnreadCount(ctx, client)
+
+	case EventNotificationMarkRead:
+		r.notification.HandleMarkRead(ctx, client, msg.Payload)
+
+	case EventNotificationMarkAllRead:
+		r.notification.HandleMarkAllRead(ctx, client)
 
 	// System
 	case EventPing:

@@ -18,6 +18,11 @@ var stringToProtoType = map[string]pb.MessageType{
 	EventDirectChat:  pb.MessageType_DIRECT_CHAT,
 	EventMatchAccept: pb.MessageType_MATCH_ACCEPT,
 
+	EventNotificationList:        pb.MessageType_NOTIFICATION_LIST,
+	EventNotificationUnreadCount: pb.MessageType_NOTIFICATION_UNREAD_COUNT,
+	EventNotificationMarkRead:    pb.MessageType_NOTIFICATION_MARK_READ,
+	EventNotificationMarkAllRead: pb.MessageType_NOTIFICATION_MARK_ALL_READ,
+
 	EventPing: pb.MessageType_PING,
 }
 
@@ -41,6 +46,12 @@ var protoTypeToString = map[pb.MessageType]string{
 	pb.MessageType_PARTY_STATE_UPDATED:     EventPartyStateUpd,
 	pb.MessageType_SESSION_RESUMED:         EventSessionResumed,
 	pb.MessageType_PRESENCE_STATUS_UPDATED: EventPresenceStatusUpdated,
+
+	pb.MessageType_NOTIFICATION_CREATED:         EventNotificationCreated,
+	pb.MessageType_NOTIFICATION_LIST_RESULT:     EventNotificationListResult,
+	pb.MessageType_NOTIFICATION_UNREAD_RESULT:   EventNotificationUnreadResult,
+	pb.MessageType_NOTIFICATION_MARKED_READ:     EventNotificationMarkedRead,
+	pb.MessageType_NOTIFICATION_ALL_MARKED_READ: EventNotificationAllMarkedRead,
 
 	pb.MessageType_PONG:  EventPong,
 	pb.MessageType_ERROR: EventError,

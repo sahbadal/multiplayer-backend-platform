@@ -60,6 +60,17 @@ const (
 	MessageType_ERROR                   MessageType = 28
 	MessageType_SESSION_RESUMED         MessageType = 29
 	MessageType_PRESENCE_STATUS_UPDATED MessageType = 30
+	// Client → Server (Notifications)
+	MessageType_NOTIFICATION_LIST          MessageType = 31
+	MessageType_NOTIFICATION_UNREAD_COUNT  MessageType = 32
+	MessageType_NOTIFICATION_MARK_READ     MessageType = 33
+	MessageType_NOTIFICATION_MARK_ALL_READ MessageType = 34
+	// Server → Client (Notifications)
+	MessageType_NOTIFICATION_CREATED         MessageType = 35
+	MessageType_NOTIFICATION_LIST_RESULT     MessageType = 36
+	MessageType_NOTIFICATION_UNREAD_RESULT   MessageType = 37
+	MessageType_NOTIFICATION_MARKED_READ     MessageType = 38
+	MessageType_NOTIFICATION_ALL_MARKED_READ MessageType = 39
 )
 
 // Enum value maps for MessageType.
@@ -96,39 +107,57 @@ var (
 		28: "ERROR",
 		29: "SESSION_RESUMED",
 		30: "PRESENCE_STATUS_UPDATED",
+		31: "NOTIFICATION_LIST",
+		32: "NOTIFICATION_UNREAD_COUNT",
+		33: "NOTIFICATION_MARK_READ",
+		34: "NOTIFICATION_MARK_ALL_READ",
+		35: "NOTIFICATION_CREATED",
+		36: "NOTIFICATION_LIST_RESULT",
+		37: "NOTIFICATION_UNREAD_RESULT",
+		38: "NOTIFICATION_MARKED_READ",
+		39: "NOTIFICATION_ALL_MARKED_READ",
 	}
 	MessageType_value = map[string]int32{
-		"UNKNOWN":                 0,
-		"FRIEND_REQUEST":          1,
-		"FRIEND_ACCEPT":           2,
-		"FRIEND_DECLINE":          3,
-		"PARTY_INVITE":            4,
-		"PARTY_JOIN":              5,
-		"PARTY_LEAVE":             6,
-		"PARTY_DISBAND":           7,
-		"PARTY_DECLINE":           8,
-		"PARTY_CHAT":              9,
-		"DIRECT_CHAT":             10,
-		"MATCH_ACCEPT":            11,
-		"PING":                    12,
-		"FRIEND_ONLINE":           13,
-		"FRIEND_OFFLINE":          14,
-		"FRIEND_REQUEST_RECEIVED": 15,
-		"FRIEND_ACCEPTED":         16,
-		"PARTY_INVITE_RECEIVED":   17,
-		"PARTY_JOINED":            18,
-		"PARTY_MEMBER_LEFT":       19,
-		"PARTY_DISBANDED":         20,
-		"PARTY_DECLINED":          21,
-		"PARTY_LEADER_CHANGED":    22,
-		"PARTY_CHAT_RECEIVED":     23,
-		"DIRECT_CHAT_RECEIVED":    24,
-		"MATCH_READY_CHECK":       25,
-		"PARTY_STATE_UPDATED":     26,
-		"PONG":                    27,
-		"ERROR":                   28,
-		"SESSION_RESUMED":         29,
-		"PRESENCE_STATUS_UPDATED": 30,
+		"UNKNOWN":                      0,
+		"FRIEND_REQUEST":               1,
+		"FRIEND_ACCEPT":                2,
+		"FRIEND_DECLINE":               3,
+		"PARTY_INVITE":                 4,
+		"PARTY_JOIN":                   5,
+		"PARTY_LEAVE":                  6,
+		"PARTY_DISBAND":                7,
+		"PARTY_DECLINE":                8,
+		"PARTY_CHAT":                   9,
+		"DIRECT_CHAT":                  10,
+		"MATCH_ACCEPT":                 11,
+		"PING":                         12,
+		"FRIEND_ONLINE":                13,
+		"FRIEND_OFFLINE":               14,
+		"FRIEND_REQUEST_RECEIVED":      15,
+		"FRIEND_ACCEPTED":              16,
+		"PARTY_INVITE_RECEIVED":        17,
+		"PARTY_JOINED":                 18,
+		"PARTY_MEMBER_LEFT":            19,
+		"PARTY_DISBANDED":              20,
+		"PARTY_DECLINED":               21,
+		"PARTY_LEADER_CHANGED":         22,
+		"PARTY_CHAT_RECEIVED":          23,
+		"DIRECT_CHAT_RECEIVED":         24,
+		"MATCH_READY_CHECK":            25,
+		"PARTY_STATE_UPDATED":          26,
+		"PONG":                         27,
+		"ERROR":                        28,
+		"SESSION_RESUMED":              29,
+		"PRESENCE_STATUS_UPDATED":      30,
+		"NOTIFICATION_LIST":            31,
+		"NOTIFICATION_UNREAD_COUNT":    32,
+		"NOTIFICATION_MARK_READ":       33,
+		"NOTIFICATION_MARK_ALL_READ":   34,
+		"NOTIFICATION_CREATED":         35,
+		"NOTIFICATION_LIST_RESULT":     36,
+		"NOTIFICATION_UNREAD_RESULT":   37,
+		"NOTIFICATION_MARKED_READ":     38,
+		"NOTIFICATION_ALL_MARKED_READ": 39,
 	}
 )
 
@@ -176,6 +205,8 @@ type ClientMessage struct {
 	//	*ClientMessage_PartyChat
 	//	*ClientMessage_DirectChat
 	//	*ClientMessage_MatchAccept
+	//	*ClientMessage_NotificationList
+	//	*ClientMessage_NotificationMarkRead
 	Payload       isClientMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -324,6 +355,24 @@ func (x *ClientMessage) GetMatchAccept() *MatchAcceptPayload {
 	return nil
 }
 
+func (x *ClientMessage) GetNotificationList() *NotificationListPayload {
+	if x != nil {
+		if x, ok := x.Payload.(*ClientMessage_NotificationList); ok {
+			return x.NotificationList
+		}
+	}
+	return nil
+}
+
+func (x *ClientMessage) GetNotificationMarkRead() *NotificationMarkReadPayload {
+	if x != nil {
+		if x, ok := x.Payload.(*ClientMessage_NotificationMarkRead); ok {
+			return x.NotificationMarkRead
+		}
+	}
+	return nil
+}
+
 type isClientMessage_Payload interface {
 	isClientMessage_Payload()
 }
@@ -373,6 +422,14 @@ type ClientMessage_MatchAccept struct {
 	MatchAccept *MatchAcceptPayload `protobuf:"bytes,12,opt,name=match_accept,json=matchAccept,proto3,oneof"`
 }
 
+type ClientMessage_NotificationList struct {
+	NotificationList *NotificationListPayload `protobuf:"bytes,13,opt,name=notification_list,json=notificationList,proto3,oneof"`
+}
+
+type ClientMessage_NotificationMarkRead struct {
+	NotificationMarkRead *NotificationMarkReadPayload `protobuf:"bytes,14,opt,name=notification_mark_read,json=notificationMarkRead,proto3,oneof"`
+}
+
 func (*ClientMessage_FriendRequest) isClientMessage_Payload() {}
 
 func (*ClientMessage_FriendAccept) isClientMessage_Payload() {}
@@ -394,6 +451,10 @@ func (*ClientMessage_PartyChat) isClientMessage_Payload() {}
 func (*ClientMessage_DirectChat) isClientMessage_Payload() {}
 
 func (*ClientMessage_MatchAccept) isClientMessage_Payload() {}
+
+func (*ClientMessage_NotificationList) isClientMessage_Payload() {}
+
+func (*ClientMessage_NotificationMarkRead) isClientMessage_Payload() {}
 
 // Server → Client Envelope
 type ServerMessage struct {
@@ -419,6 +480,11 @@ type ServerMessage struct {
 	//	*ServerMessage_PartyStateUpdated
 	//	*ServerMessage_SessionResumed
 	//	*ServerMessage_PresenceStatusUpdated
+	//	*ServerMessage_NotificationCreated
+	//	*ServerMessage_NotificationListResult
+	//	*ServerMessage_NotificationUnreadResult
+	//	*ServerMessage_NotificationMarkedRead
+	//	*ServerMessage_NotificationAllMarkedRead
 	Payload       isServerMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -628,6 +694,51 @@ func (x *ServerMessage) GetPresenceStatusUpdated() *PresenceStatusUpdatedEvent {
 	return nil
 }
 
+func (x *ServerMessage) GetNotificationCreated() *NotificationEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_NotificationCreated); ok {
+			return x.NotificationCreated
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetNotificationListResult() *NotificationListResultEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_NotificationListResult); ok {
+			return x.NotificationListResult
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetNotificationUnreadResult() *NotificationUnreadResultEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_NotificationUnreadResult); ok {
+			return x.NotificationUnreadResult
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetNotificationMarkedRead() *NotificationEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_NotificationMarkedRead); ok {
+			return x.NotificationMarkedRead
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetNotificationAllMarkedRead() *NotificationAllReadResultEvent {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_NotificationAllMarkedRead); ok {
+			return x.NotificationAllMarkedRead
+		}
+	}
+	return nil
+}
+
 type isServerMessage_Payload interface {
 	isServerMessage_Payload()
 }
@@ -701,6 +812,26 @@ type ServerMessage_PresenceStatusUpdated struct {
 	PresenceStatusUpdated *PresenceStatusUpdatedEvent `protobuf:"bytes,19,opt,name=presence_status_updated,json=presenceStatusUpdated,proto3,oneof"`
 }
 
+type ServerMessage_NotificationCreated struct {
+	NotificationCreated *NotificationEvent `protobuf:"bytes,20,opt,name=notification_created,json=notificationCreated,proto3,oneof"`
+}
+
+type ServerMessage_NotificationListResult struct {
+	NotificationListResult *NotificationListResultEvent `protobuf:"bytes,21,opt,name=notification_list_result,json=notificationListResult,proto3,oneof"`
+}
+
+type ServerMessage_NotificationUnreadResult struct {
+	NotificationUnreadResult *NotificationUnreadResultEvent `protobuf:"bytes,22,opt,name=notification_unread_result,json=notificationUnreadResult,proto3,oneof"`
+}
+
+type ServerMessage_NotificationMarkedRead struct {
+	NotificationMarkedRead *NotificationEvent `protobuf:"bytes,23,opt,name=notification_marked_read,json=notificationMarkedRead,proto3,oneof"`
+}
+
+type ServerMessage_NotificationAllMarkedRead struct {
+	NotificationAllMarkedRead *NotificationAllReadResultEvent `protobuf:"bytes,24,opt,name=notification_all_marked_read,json=notificationAllMarkedRead,proto3,oneof"`
+}
+
 func (*ServerMessage_Error) isServerMessage_Payload() {}
 
 func (*ServerMessage_FriendOnline) isServerMessage_Payload() {}
@@ -734,6 +865,16 @@ func (*ServerMessage_PartyStateUpdated) isServerMessage_Payload() {}
 func (*ServerMessage_SessionResumed) isServerMessage_Payload() {}
 
 func (*ServerMessage_PresenceStatusUpdated) isServerMessage_Payload() {}
+
+func (*ServerMessage_NotificationCreated) isServerMessage_Payload() {}
+
+func (*ServerMessage_NotificationListResult) isServerMessage_Payload() {}
+
+func (*ServerMessage_NotificationUnreadResult) isServerMessage_Payload() {}
+
+func (*ServerMessage_NotificationMarkedRead) isServerMessage_Payload() {}
+
+func (*ServerMessage_NotificationAllMarkedRead) isServerMessage_Payload() {}
 
 // Friend Payloads & Events
 type FriendRequestPayload struct {
@@ -2100,11 +2241,363 @@ func (x *PresenceStatusUpdatedEvent) GetStatus() string {
 	return ""
 }
 
+type NotificationListPayload struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UnreadOnly    bool                   `protobuf:"varint,1,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationListPayload) Reset() {
+	*x = NotificationListPayload{}
+	mi := &file_proto_social_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationListPayload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationListPayload) ProtoMessage() {}
+
+func (x *NotificationListPayload) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationListPayload.ProtoReflect.Descriptor instead.
+func (*NotificationListPayload) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *NotificationListPayload) GetUnreadOnly() bool {
+	if x != nil {
+		return x.UnreadOnly
+	}
+	return false
+}
+
+func (x *NotificationListPayload) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *NotificationListPayload) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+type NotificationMarkReadPayload struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	NotificationId string                 `protobuf:"bytes,1,opt,name=notification_id,json=notificationId,proto3" json:"notification_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *NotificationMarkReadPayload) Reset() {
+	*x = NotificationMarkReadPayload{}
+	mi := &file_proto_social_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationMarkReadPayload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationMarkReadPayload) ProtoMessage() {}
+
+func (x *NotificationMarkReadPayload) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationMarkReadPayload.ProtoReflect.Descriptor instead.
+func (*NotificationMarkReadPayload) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *NotificationMarkReadPayload) GetNotificationId() string {
+	if x != nil {
+		return x.NotificationId
+	}
+	return ""
+}
+
+type NotificationEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	Message       string                 `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	DataJson      string                 `protobuf:"bytes,6,opt,name=data_json,json=dataJson,proto3" json:"data_json,omitempty"`
+	SourceId      string                 `protobuf:"bytes,7,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	IsRead        bool                   `protobuf:"varint,8,opt,name=is_read,json=isRead,proto3" json:"is_read,omitempty"`
+	CreatedAt     int64                  `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ReadAt        int64                  `protobuf:"varint,10,opt,name=read_at,json=readAt,proto3" json:"read_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationEvent) Reset() {
+	*x = NotificationEvent{}
+	mi := &file_proto_social_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationEvent) ProtoMessage() {}
+
+func (x *NotificationEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationEvent.ProtoReflect.Descriptor instead.
+func (*NotificationEvent) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *NotificationEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetDataJson() string {
+	if x != nil {
+		return x.DataJson
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetSourceId() string {
+	if x != nil {
+		return x.SourceId
+	}
+	return ""
+}
+
+func (x *NotificationEvent) GetIsRead() bool {
+	if x != nil {
+		return x.IsRead
+	}
+	return false
+}
+
+func (x *NotificationEvent) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *NotificationEvent) GetReadAt() int64 {
+	if x != nil {
+		return x.ReadAt
+	}
+	return 0
+}
+
+type NotificationListResultEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*NotificationEvent   `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationListResultEvent) Reset() {
+	*x = NotificationListResultEvent{}
+	mi := &file_proto_social_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationListResultEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationListResultEvent) ProtoMessage() {}
+
+func (x *NotificationListResultEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationListResultEvent.ProtoReflect.Descriptor instead.
+func (*NotificationListResultEvent) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *NotificationListResultEvent) GetItems() []*NotificationEvent {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type NotificationUnreadResultEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationUnreadResultEvent) Reset() {
+	*x = NotificationUnreadResultEvent{}
+	mi := &file_proto_social_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationUnreadResultEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationUnreadResultEvent) ProtoMessage() {}
+
+func (x *NotificationUnreadResultEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationUnreadResultEvent.ProtoReflect.Descriptor instead.
+func (*NotificationUnreadResultEvent) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *NotificationUnreadResultEvent) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type NotificationAllReadResultEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UpdatedCount  int64                  `protobuf:"varint,1,opt,name=updated_count,json=updatedCount,proto3" json:"updated_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationAllReadResultEvent) Reset() {
+	*x = NotificationAllReadResultEvent{}
+	mi := &file_proto_social_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationAllReadResultEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationAllReadResultEvent) ProtoMessage() {}
+
+func (x *NotificationAllReadResultEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_social_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationAllReadResultEvent.ProtoReflect.Descriptor instead.
+func (*NotificationAllReadResultEvent) Descriptor() ([]byte, []int) {
+	return file_proto_social_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *NotificationAllReadResultEvent) GetUpdatedCount() int64 {
+	if x != nil {
+		return x.UpdatedCount
+	}
+	return 0
+}
+
 var File_proto_social_proto protoreflect.FileDescriptor
 
 const file_proto_social_proto_rawDesc = "" +
 	"\n" +
-	"\x12proto/social.proto\x12\x06social\"\x91\x06\n" +
+	"\x12proto/social.proto\x12\x06social\"\xbe\a\n" +
 	"\rClientMessage\x12'\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x13.social.MessageTypeR\x04type\x12E\n" +
 	"\x0efriend_request\x18\x02 \x01(\v2\x1c.social.FriendRequestPayloadH\x00R\rfriendRequest\x12B\n" +
@@ -2122,9 +2615,10 @@ const file_proto_social_proto_rawDesc = "" +
 	" \x01(\v2\x18.social.PartyChatPayloadH\x00R\tpartyChat\x12<\n" +
 	"\vdirect_chat\x18\v \x01(\v2\x19.social.DirectChatPayloadH\x00R\n" +
 	"directChat\x12?\n" +
-	"\fmatch_accept\x18\f \x01(\v2\x1a.social.MatchAcceptPayloadH\x00R\vmatchAcceptB\t\n" +
-	"\apayload\"\xbc\n" +
-	"\n" +
+	"\fmatch_accept\x18\f \x01(\v2\x1a.social.MatchAcceptPayloadH\x00R\vmatchAccept\x12N\n" +
+	"\x11notification_list\x18\r \x01(\v2\x1f.social.NotificationListPayloadH\x00R\x10notificationList\x12[\n" +
+	"\x16notification_mark_read\x18\x0e \x01(\v2#.social.NotificationMarkReadPayloadH\x00R\x14notificationMarkReadB\t\n" +
+	"\apayload\"\x96\x0e\n" +
 	"\rServerMessage\x12'\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x13.social.MessageTypeR\x04type\x12\x0e\n" +
 	"\x02ts\x18\x02 \x01(\x03R\x02ts\x12*\n" +
@@ -2145,7 +2639,12 @@ const file_proto_social_proto_rawDesc = "" +
 	"\x11match_ready_check\x18\x10 \x01(\v2\x1c.social.MatchReadyCheckEventH\x00R\x0fmatchReadyCheck\x12P\n" +
 	"\x13party_state_updated\x18\x11 \x01(\v2\x1e.social.PartyStateUpdatedEventH\x00R\x11partyStateUpdated\x12F\n" +
 	"\x0fsession_resumed\x18\x12 \x01(\v2\x1b.social.SessionResumedEventH\x00R\x0esessionResumed\x12\\\n" +
-	"\x17presence_status_updated\x18\x13 \x01(\v2\".social.PresenceStatusUpdatedEventH\x00R\x15presenceStatusUpdatedB\t\n" +
+	"\x17presence_status_updated\x18\x13 \x01(\v2\".social.PresenceStatusUpdatedEventH\x00R\x15presenceStatusUpdated\x12N\n" +
+	"\x14notification_created\x18\x14 \x01(\v2\x19.social.NotificationEventH\x00R\x13notificationCreated\x12_\n" +
+	"\x18notification_list_result\x18\x15 \x01(\v2#.social.NotificationListResultEventH\x00R\x16notificationListResult\x12e\n" +
+	"\x1anotification_unread_result\x18\x16 \x01(\v2%.social.NotificationUnreadResultEventH\x00R\x18notificationUnreadResult\x12U\n" +
+	"\x18notification_marked_read\x18\x17 \x01(\v2\x19.social.NotificationEventH\x00R\x16notificationMarkedRead\x12i\n" +
+	"\x1cnotification_all_marked_read\x18\x18 \x01(\v2&.social.NotificationAllReadResultEventH\x00R\x19notificationAllMarkedReadB\t\n" +
 	"\apayload\"4\n" +
 	"\x14FriendRequestPayload\x12\x1c\n" +
 	"\n" +
@@ -2230,7 +2729,33 @@ const file_proto_social_proto_rawDesc = "" +
 	"\bparty_id\x18\x04 \x01(\tR\apartyId\"M\n" +
 	"\x1aPresenceStatusUpdatedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
-	"\x06status\x18\x02 \x01(\tR\x06status*\xf5\x04\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\"h\n" +
+	"\x17NotificationListPayload\x12\x1f\n" +
+	"\vunread_only\x18\x01 \x01(\bR\n" +
+	"unreadOnly\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x03 \x01(\x05R\x06offset\"F\n" +
+	"\x1bNotificationMarkReadPayload\x12'\n" +
+	"\x0fnotification_id\x18\x01 \x01(\tR\x0enotificationId\"\x8b\x02\n" +
+	"\x11NotificationEvent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12\x18\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\x12\x1b\n" +
+	"\tdata_json\x18\x06 \x01(\tR\bdataJson\x12\x1b\n" +
+	"\tsource_id\x18\a \x01(\tR\bsourceId\x12\x17\n" +
+	"\ais_read\x18\b \x01(\bR\x06isRead\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\t \x01(\x03R\tcreatedAt\x12\x17\n" +
+	"\aread_at\x18\n" +
+	" \x01(\x03R\x06readAt\"N\n" +
+	"\x1bNotificationListResultEvent\x12/\n" +
+	"\x05items\x18\x01 \x03(\v2\x19.social.NotificationEventR\x05items\"5\n" +
+	"\x1dNotificationUnreadResultEvent\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count\"E\n" +
+	"\x1eNotificationAllReadResultEvent\x12#\n" +
+	"\rupdated_count\x18\x01 \x01(\x03R\fupdatedCount*\xff\x06\n" +
 	"\vMessageType\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x12\n" +
 	"\x0eFRIEND_REQUEST\x10\x01\x12\x11\n" +
@@ -2265,7 +2790,16 @@ const file_proto_social_proto_rawDesc = "" +
 	"\x04PONG\x10\x1b\x12\t\n" +
 	"\x05ERROR\x10\x1c\x12\x13\n" +
 	"\x0fSESSION_RESUMED\x10\x1d\x12\x1b\n" +
-	"\x17PRESENCE_STATUS_UPDATED\x10\x1eBCZAgithub.com/sahbadal/multiplayer-backend-platform/pb/social;socialb\x06proto3"
+	"\x17PRESENCE_STATUS_UPDATED\x10\x1e\x12\x15\n" +
+	"\x11NOTIFICATION_LIST\x10\x1f\x12\x1d\n" +
+	"\x19NOTIFICATION_UNREAD_COUNT\x10 \x12\x1a\n" +
+	"\x16NOTIFICATION_MARK_READ\x10!\x12\x1e\n" +
+	"\x1aNOTIFICATION_MARK_ALL_READ\x10\"\x12\x18\n" +
+	"\x14NOTIFICATION_CREATED\x10#\x12\x1c\n" +
+	"\x18NOTIFICATION_LIST_RESULT\x10$\x12\x1e\n" +
+	"\x1aNOTIFICATION_UNREAD_RESULT\x10%\x12\x1c\n" +
+	"\x18NOTIFICATION_MARKED_READ\x10&\x12 \n" +
+	"\x1cNOTIFICATION_ALL_MARKED_READ\x10'BCZAgithub.com/sahbadal/multiplayer-backend-platform/pb/social;socialb\x06proto3"
 
 var (
 	file_proto_social_proto_rawDescOnce sync.Once
@@ -2280,39 +2814,45 @@ func file_proto_social_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_social_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_social_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_proto_social_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_proto_social_proto_goTypes = []any{
-	(MessageType)(0),                   // 0: social.MessageType
-	(*ClientMessage)(nil),              // 1: social.ClientMessage
-	(*ServerMessage)(nil),              // 2: social.ServerMessage
-	(*FriendRequestPayload)(nil),       // 3: social.FriendRequestPayload
-	(*FriendAcceptPayload)(nil),        // 4: social.FriendAcceptPayload
-	(*FriendDeclinePayload)(nil),       // 5: social.FriendDeclinePayload
-	(*FriendOnlineEvent)(nil),          // 6: social.FriendOnlineEvent
-	(*FriendOfflineEvent)(nil),         // 7: social.FriendOfflineEvent
-	(*FriendRequestReceivedEvent)(nil), // 8: social.FriendRequestReceivedEvent
-	(*FriendAcceptedEvent)(nil),        // 9: social.FriendAcceptedEvent
-	(*PartyInvitePayload)(nil),         // 10: social.PartyInvitePayload
-	(*PartyJoinPayload)(nil),           // 11: social.PartyJoinPayload
-	(*PartyLeavePayload)(nil),          // 12: social.PartyLeavePayload
-	(*PartyDisbandPayload)(nil),        // 13: social.PartyDisbandPayload
-	(*PartyDeclinePayload)(nil),        // 14: social.PartyDeclinePayload
-	(*PartyInviteReceivedEvent)(nil),   // 15: social.PartyInviteReceivedEvent
-	(*PartyJoinedEvent)(nil),           // 16: social.PartyJoinedEvent
-	(*PartyMemberLeftEvent)(nil),       // 17: social.PartyMemberLeftEvent
-	(*PartyDisbandedEvent)(nil),        // 18: social.PartyDisbandedEvent
-	(*PartyDeclinedEvent)(nil),         // 19: social.PartyDeclinedEvent
-	(*PartyLeaderChangedEvent)(nil),    // 20: social.PartyLeaderChangedEvent
-	(*PartyChatPayload)(nil),           // 21: social.PartyChatPayload
-	(*DirectChatPayload)(nil),          // 22: social.DirectChatPayload
-	(*PartyChatReceivedEvent)(nil),     // 23: social.PartyChatReceivedEvent
-	(*DirectChatReceivedEvent)(nil),    // 24: social.DirectChatReceivedEvent
-	(*MatchAcceptPayload)(nil),         // 25: social.MatchAcceptPayload
-	(*MatchReadyCheckEvent)(nil),       // 26: social.MatchReadyCheckEvent
-	(*PartyStateUpdatedEvent)(nil),     // 27: social.PartyStateUpdatedEvent
-	(*ErrorEvent)(nil),                 // 28: social.ErrorEvent
-	(*SessionResumedEvent)(nil),        // 29: social.SessionResumedEvent
-	(*PresenceStatusUpdatedEvent)(nil), // 30: social.PresenceStatusUpdatedEvent
+	(MessageType)(0),                       // 0: social.MessageType
+	(*ClientMessage)(nil),                  // 1: social.ClientMessage
+	(*ServerMessage)(nil),                  // 2: social.ServerMessage
+	(*FriendRequestPayload)(nil),           // 3: social.FriendRequestPayload
+	(*FriendAcceptPayload)(nil),            // 4: social.FriendAcceptPayload
+	(*FriendDeclinePayload)(nil),           // 5: social.FriendDeclinePayload
+	(*FriendOnlineEvent)(nil),              // 6: social.FriendOnlineEvent
+	(*FriendOfflineEvent)(nil),             // 7: social.FriendOfflineEvent
+	(*FriendRequestReceivedEvent)(nil),     // 8: social.FriendRequestReceivedEvent
+	(*FriendAcceptedEvent)(nil),            // 9: social.FriendAcceptedEvent
+	(*PartyInvitePayload)(nil),             // 10: social.PartyInvitePayload
+	(*PartyJoinPayload)(nil),               // 11: social.PartyJoinPayload
+	(*PartyLeavePayload)(nil),              // 12: social.PartyLeavePayload
+	(*PartyDisbandPayload)(nil),            // 13: social.PartyDisbandPayload
+	(*PartyDeclinePayload)(nil),            // 14: social.PartyDeclinePayload
+	(*PartyInviteReceivedEvent)(nil),       // 15: social.PartyInviteReceivedEvent
+	(*PartyJoinedEvent)(nil),               // 16: social.PartyJoinedEvent
+	(*PartyMemberLeftEvent)(nil),           // 17: social.PartyMemberLeftEvent
+	(*PartyDisbandedEvent)(nil),            // 18: social.PartyDisbandedEvent
+	(*PartyDeclinedEvent)(nil),             // 19: social.PartyDeclinedEvent
+	(*PartyLeaderChangedEvent)(nil),        // 20: social.PartyLeaderChangedEvent
+	(*PartyChatPayload)(nil),               // 21: social.PartyChatPayload
+	(*DirectChatPayload)(nil),              // 22: social.DirectChatPayload
+	(*PartyChatReceivedEvent)(nil),         // 23: social.PartyChatReceivedEvent
+	(*DirectChatReceivedEvent)(nil),        // 24: social.DirectChatReceivedEvent
+	(*MatchAcceptPayload)(nil),             // 25: social.MatchAcceptPayload
+	(*MatchReadyCheckEvent)(nil),           // 26: social.MatchReadyCheckEvent
+	(*PartyStateUpdatedEvent)(nil),         // 27: social.PartyStateUpdatedEvent
+	(*ErrorEvent)(nil),                     // 28: social.ErrorEvent
+	(*SessionResumedEvent)(nil),            // 29: social.SessionResumedEvent
+	(*PresenceStatusUpdatedEvent)(nil),     // 30: social.PresenceStatusUpdatedEvent
+	(*NotificationListPayload)(nil),        // 31: social.NotificationListPayload
+	(*NotificationMarkReadPayload)(nil),    // 32: social.NotificationMarkReadPayload
+	(*NotificationEvent)(nil),              // 33: social.NotificationEvent
+	(*NotificationListResultEvent)(nil),    // 34: social.NotificationListResultEvent
+	(*NotificationUnreadResultEvent)(nil),  // 35: social.NotificationUnreadResultEvent
+	(*NotificationAllReadResultEvent)(nil), // 36: social.NotificationAllReadResultEvent
 }
 var file_proto_social_proto_depIdxs = []int32{
 	0,  // 0: social.ClientMessage.type:type_name -> social.MessageType
@@ -2327,29 +2867,37 @@ var file_proto_social_proto_depIdxs = []int32{
 	21, // 9: social.ClientMessage.party_chat:type_name -> social.PartyChatPayload
 	22, // 10: social.ClientMessage.direct_chat:type_name -> social.DirectChatPayload
 	25, // 11: social.ClientMessage.match_accept:type_name -> social.MatchAcceptPayload
-	0,  // 12: social.ServerMessage.type:type_name -> social.MessageType
-	28, // 13: social.ServerMessage.error:type_name -> social.ErrorEvent
-	6,  // 14: social.ServerMessage.friend_online:type_name -> social.FriendOnlineEvent
-	7,  // 15: social.ServerMessage.friend_offline:type_name -> social.FriendOfflineEvent
-	8,  // 16: social.ServerMessage.friend_request_recv:type_name -> social.FriendRequestReceivedEvent
-	9,  // 17: social.ServerMessage.friend_accepted:type_name -> social.FriendAcceptedEvent
-	15, // 18: social.ServerMessage.party_invite_recv:type_name -> social.PartyInviteReceivedEvent
-	16, // 19: social.ServerMessage.party_joined:type_name -> social.PartyJoinedEvent
-	17, // 20: social.ServerMessage.party_member_left:type_name -> social.PartyMemberLeftEvent
-	18, // 21: social.ServerMessage.party_disbanded:type_name -> social.PartyDisbandedEvent
-	19, // 22: social.ServerMessage.party_declined:type_name -> social.PartyDeclinedEvent
-	20, // 23: social.ServerMessage.party_leader_changed:type_name -> social.PartyLeaderChangedEvent
-	23, // 24: social.ServerMessage.party_chat_recv:type_name -> social.PartyChatReceivedEvent
-	24, // 25: social.ServerMessage.direct_chat_recv:type_name -> social.DirectChatReceivedEvent
-	26, // 26: social.ServerMessage.match_ready_check:type_name -> social.MatchReadyCheckEvent
-	27, // 27: social.ServerMessage.party_state_updated:type_name -> social.PartyStateUpdatedEvent
-	29, // 28: social.ServerMessage.session_resumed:type_name -> social.SessionResumedEvent
-	30, // 29: social.ServerMessage.presence_status_updated:type_name -> social.PresenceStatusUpdatedEvent
-	30, // [30:30] is the sub-list for method output_type
-	30, // [30:30] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	31, // 12: social.ClientMessage.notification_list:type_name -> social.NotificationListPayload
+	32, // 13: social.ClientMessage.notification_mark_read:type_name -> social.NotificationMarkReadPayload
+	0,  // 14: social.ServerMessage.type:type_name -> social.MessageType
+	28, // 15: social.ServerMessage.error:type_name -> social.ErrorEvent
+	6,  // 16: social.ServerMessage.friend_online:type_name -> social.FriendOnlineEvent
+	7,  // 17: social.ServerMessage.friend_offline:type_name -> social.FriendOfflineEvent
+	8,  // 18: social.ServerMessage.friend_request_recv:type_name -> social.FriendRequestReceivedEvent
+	9,  // 19: social.ServerMessage.friend_accepted:type_name -> social.FriendAcceptedEvent
+	15, // 20: social.ServerMessage.party_invite_recv:type_name -> social.PartyInviteReceivedEvent
+	16, // 21: social.ServerMessage.party_joined:type_name -> social.PartyJoinedEvent
+	17, // 22: social.ServerMessage.party_member_left:type_name -> social.PartyMemberLeftEvent
+	18, // 23: social.ServerMessage.party_disbanded:type_name -> social.PartyDisbandedEvent
+	19, // 24: social.ServerMessage.party_declined:type_name -> social.PartyDeclinedEvent
+	20, // 25: social.ServerMessage.party_leader_changed:type_name -> social.PartyLeaderChangedEvent
+	23, // 26: social.ServerMessage.party_chat_recv:type_name -> social.PartyChatReceivedEvent
+	24, // 27: social.ServerMessage.direct_chat_recv:type_name -> social.DirectChatReceivedEvent
+	26, // 28: social.ServerMessage.match_ready_check:type_name -> social.MatchReadyCheckEvent
+	27, // 29: social.ServerMessage.party_state_updated:type_name -> social.PartyStateUpdatedEvent
+	29, // 30: social.ServerMessage.session_resumed:type_name -> social.SessionResumedEvent
+	30, // 31: social.ServerMessage.presence_status_updated:type_name -> social.PresenceStatusUpdatedEvent
+	33, // 32: social.ServerMessage.notification_created:type_name -> social.NotificationEvent
+	34, // 33: social.ServerMessage.notification_list_result:type_name -> social.NotificationListResultEvent
+	35, // 34: social.ServerMessage.notification_unread_result:type_name -> social.NotificationUnreadResultEvent
+	33, // 35: social.ServerMessage.notification_marked_read:type_name -> social.NotificationEvent
+	36, // 36: social.ServerMessage.notification_all_marked_read:type_name -> social.NotificationAllReadResultEvent
+	33, // 37: social.NotificationListResultEvent.items:type_name -> social.NotificationEvent
+	38, // [38:38] is the sub-list for method output_type
+	38, // [38:38] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_proto_social_proto_init() }
@@ -2369,6 +2917,8 @@ func file_proto_social_proto_init() {
 		(*ClientMessage_PartyChat)(nil),
 		(*ClientMessage_DirectChat)(nil),
 		(*ClientMessage_MatchAccept)(nil),
+		(*ClientMessage_NotificationList)(nil),
+		(*ClientMessage_NotificationMarkRead)(nil),
 	}
 	file_proto_social_proto_msgTypes[1].OneofWrappers = []any{
 		(*ServerMessage_Error)(nil),
@@ -2388,6 +2938,11 @@ func file_proto_social_proto_init() {
 		(*ServerMessage_PartyStateUpdated)(nil),
 		(*ServerMessage_SessionResumed)(nil),
 		(*ServerMessage_PresenceStatusUpdated)(nil),
+		(*ServerMessage_NotificationCreated)(nil),
+		(*ServerMessage_NotificationListResult)(nil),
+		(*ServerMessage_NotificationUnreadResult)(nil),
+		(*ServerMessage_NotificationMarkedRead)(nil),
+		(*ServerMessage_NotificationAllMarkedRead)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2395,7 +2950,7 @@ func file_proto_social_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_social_proto_rawDesc), len(file_proto_social_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   30,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

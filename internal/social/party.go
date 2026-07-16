@@ -4,16 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+
+	"github.com/sahbadal/multiplayer-backend-platform/internal/notification"
 )
 
 type PartyHandler struct {
-	hub    *Hub
-	pubsub *PubSubService
-	repo   WSRepository
+	hub           *Hub
+	pubsub        *PubSubService
+	repo          WSRepository
+	notifications notification.Service
 }
 
-func NewPartyHandler(hub *Hub, pubsub *PubSubService, repo WSRepository) *PartyHandler {
-	return &PartyHandler{hub: hub, pubsub: pubsub, repo: repo}
+func NewPartyHandler(hub *Hub, pubsub *PubSubService, repo WSRepository, notifications notification.Service) *PartyHandler {
+	return &PartyHandler{hub: hub, pubsub: pubsub, repo: repo, notifications: notifications}
 }
 
 func (p *PartyHandler) HandlePartyInvite(ctx context.Context, sender *Client, raw json.RawMessage) {
@@ -61,6 +64,35 @@ func (p *PartyHandler) HandlePartyInvite(ctx context.Context, sender *Client, ra
 		slog.ErrorContext(ctx, "insert party invite failed", "err", err)
 		sender.SendError("failed to create invite")
 		return
+	}
+
+	notificationData, err := json.Marshal(map[string]string{
+		"partyId":   partyID,
+		"invitedBy": sender.UserID,
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "marshal party invite notification data failed",
+			"partyID", partyID,
+			"invitedUserID", payload.ToUserID,
+			"err", err,
+		)
+	} else if p.notifications != nil {
+		_, _, err := p.notifications.Create(ctx, notification.CreateRequest{
+			UserID:   payload.ToUserID,
+			Type:     notification.TypePartyInvite,
+			Title:    "Party Invite",
+			Message:  "You received a party invite",
+			Data:     string(notificationData),
+			SourceID: partyID,
+		})
+		if err != nil {
+			// Notification failure se actual party invite fail nahi karenge.
+			slog.WarnContext(ctx, "create party invite notification failed",
+				"partyID", partyID,
+				"invitedUserID", payload.ToUserID,
+				"err", err,
+			)
+		}
 	}
 
 	// Build the outgoing party invite event

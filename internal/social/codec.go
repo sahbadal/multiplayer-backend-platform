@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sahbadal/multiplayer-backend-platform/internal/notification"
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/social"
 	"google.golang.org/protobuf/proto"
 )
@@ -114,6 +115,17 @@ func extractClientPayload(pbMsg *pb.ClientMessage) (json.RawMessage, error) {
 		return json.Marshal(map[string]string{"targetUserId": p.DirectChat.TargetUserId, "message": p.DirectChat.Message})
 	case *pb.ClientMessage_MatchAccept:
 		return json.Marshal(map[string]string{"matchToken": p.MatchAccept.MatchToken})
+	case *pb.ClientMessage_NotificationList:
+		return json.Marshal(NotificationListPayload{
+			UnreadOnly: p.NotificationList.UnreadOnly,
+			Limit:      int(p.NotificationList.Limit),
+			Offset:     int(p.NotificationList.Offset),
+		})
+
+	case *pb.ClientMessage_NotificationMarkRead:
+		return json.Marshal(NotificationMarkReadPayload{
+			NotificationID: p.NotificationMarkRead.NotificationId,
+		})
 	case nil:
 		return nil, nil
 	default:
@@ -212,7 +224,69 @@ func setServerPayload(pbMsg *pb.ServerMessage, eventType string, payload any) er
 		var e map[string]string
 		json.Unmarshal(raw, &e)
 		pbMsg.Payload = &pb.ServerMessage_Error{Error: &pb.ErrorEvent{Message: e["message"]}}
+
+	case EventNotificationCreated:
+		var item notification.Notification
+		if err := json.Unmarshal(raw, &item); err != nil {
+			return err
+		}
+
+		pbMsg.Payload = &pb.ServerMessage_NotificationCreated{
+			NotificationCreated: toProtoNotification(item),
+		}
+
+	case EventNotificationListResult:
+		var event NotificationListResultEvent
+		if err := json.Unmarshal(raw, &event); err != nil {
+			return err
+		}
+
+		items := make([]*pb.NotificationEvent, 0, len(event.Items))
+		for _, item := range event.Items {
+			items = append(items, toProtoNotification(item))
+		}
+
+		pbMsg.Payload = &pb.ServerMessage_NotificationListResult{
+			NotificationListResult: &pb.NotificationListResultEvent{
+				Items: items,
+			},
+		}
+
+	case EventNotificationUnreadResult:
+		var event NotificationUnreadResultEvent
+		if err := json.Unmarshal(raw, &event); err != nil {
+			return err
+		}
+
+		pbMsg.Payload = &pb.ServerMessage_NotificationUnreadResult{
+			NotificationUnreadResult: &pb.NotificationUnreadResultEvent{
+				Count: event.Count,
+			},
+		}
+
+	case EventNotificationMarkedRead:
+		var item notification.Notification
+		if err := json.Unmarshal(raw, &item); err != nil {
+			return err
+		}
+
+		pbMsg.Payload = &pb.ServerMessage_NotificationMarkedRead{
+			NotificationMarkedRead: toProtoNotification(item),
+		}
+
+	case EventNotificationAllMarkedRead:
+		var event NotificationAllReadResultEvent
+		if err := json.Unmarshal(raw, &event); err != nil {
+			return err
+		}
+
+		pbMsg.Payload = &pb.ServerMessage_NotificationAllMarkedRead{
+			NotificationAllMarkedRead: &pb.NotificationAllReadResultEvent{
+				UpdatedCount: event.UpdatedCount,
+			},
+		}
 	}
+
 	return nil
 }
 
@@ -223,4 +297,29 @@ func NewOutgoingWithTime(eventType string, payload any) OutgoingMessage {
 		Payload:   payload,
 		Timestamp: time.Now().UnixMilli(),
 	}
+}
+
+func toProtoNotification(
+	item notification.Notification,
+) *pb.NotificationEvent {
+	result := &pb.NotificationEvent{
+		Id:        item.ID,
+		UserId:    item.UserID,
+		Type:      string(item.Type),
+		Title:     item.Title,
+		Message:   item.Message,
+		DataJson:  string(item.Data),
+		IsRead:    item.IsRead,
+		CreatedAt: item.CreatedAt.UnixMilli(),
+	}
+
+	if item.SourceID != nil {
+		result.SourceId = *item.SourceID
+	}
+
+	if item.ReadAt != nil {
+		result.ReadAt = item.ReadAt.UnixMilli()
+	}
+
+	return result
 }
