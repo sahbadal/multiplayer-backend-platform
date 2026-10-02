@@ -22,6 +22,7 @@ const (
 	MatchmakerService_JoinQueue_FullMethodName      = "/matchmaker.MatchmakerService/JoinQueue"
 	MatchmakerService_LeaveQueue_FullMethodName     = "/matchmaker.MatchmakerService/LeaveQueue"
 	MatchmakerService_LeaveAllQueues_FullMethodName = "/matchmaker.MatchmakerService/LeaveAllQueues"
+	MatchmakerService_EndMatch_FullMethodName       = "/matchmaker.MatchmakerService/EndMatch"
 )
 
 // MatchmakerServiceClient is the client API for MatchmakerService service.
@@ -31,6 +32,7 @@ type MatchmakerServiceClient interface {
 	JoinQueue(ctx context.Context, in *JoinQueueRequest, opts ...grpc.CallOption) (*JoinQueueResponse, error)
 	LeaveQueue(ctx context.Context, in *LeaveQueueRequest, opts ...grpc.CallOption) (*LeaveQueueResponse, error)
 	LeaveAllQueues(ctx context.Context, in *LeaveAllQueuesRequest, opts ...grpc.CallOption) (*LeaveAllQueuesResponse, error)
+	EndMatch(ctx context.Context, in *EndMatchRequest, opts ...grpc.CallOption) (*EndMatchResponse, error)
 }
 
 type matchmakerServiceClient struct {
@@ -71,6 +73,16 @@ func (c *matchmakerServiceClient) LeaveAllQueues(ctx context.Context, in *LeaveA
 	return out, nil
 }
 
+func (c *matchmakerServiceClient) EndMatch(ctx context.Context, in *EndMatchRequest, opts ...grpc.CallOption) (*EndMatchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EndMatchResponse)
+	err := c.cc.Invoke(ctx, MatchmakerService_EndMatch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MatchmakerServiceServer is the server API for MatchmakerService service.
 // All implementations must embed UnimplementedMatchmakerServiceServer
 // for forward compatibility.
@@ -78,6 +90,7 @@ type MatchmakerServiceServer interface {
 	JoinQueue(context.Context, *JoinQueueRequest) (*JoinQueueResponse, error)
 	LeaveQueue(context.Context, *LeaveQueueRequest) (*LeaveQueueResponse, error)
 	LeaveAllQueues(context.Context, *LeaveAllQueuesRequest) (*LeaveAllQueuesResponse, error)
+	EndMatch(context.Context, *EndMatchRequest) (*EndMatchResponse, error)
 	mustEmbedUnimplementedMatchmakerServiceServer()
 }
 
@@ -96,6 +109,9 @@ func (UnimplementedMatchmakerServiceServer) LeaveQueue(context.Context, *LeaveQu
 }
 func (UnimplementedMatchmakerServiceServer) LeaveAllQueues(context.Context, *LeaveAllQueuesRequest) (*LeaveAllQueuesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LeaveAllQueues not implemented")
+}
+func (UnimplementedMatchmakerServiceServer) EndMatch(context.Context, *EndMatchRequest) (*EndMatchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndMatch not implemented")
 }
 func (UnimplementedMatchmakerServiceServer) mustEmbedUnimplementedMatchmakerServiceServer() {}
 func (UnimplementedMatchmakerServiceServer) testEmbeddedByValue()                           {}
@@ -172,6 +188,24 @@ func _MatchmakerService_LeaveAllQueues_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MatchmakerService_EndMatch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EndMatchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchmakerServiceServer).EndMatch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchmakerService_EndMatch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchmakerServiceServer).EndMatch(ctx, req.(*EndMatchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MatchmakerService_ServiceDesc is the grpc.ServiceDesc for MatchmakerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +224,10 @@ var MatchmakerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LeaveAllQueues",
 			Handler:    _MatchmakerService_LeaveAllQueues_Handler,
+		},
+		{
+			MethodName: "EndMatch",
+			Handler:    _MatchmakerService_EndMatch_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

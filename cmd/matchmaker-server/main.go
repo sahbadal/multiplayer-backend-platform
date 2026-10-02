@@ -34,6 +34,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := cfg.ValidateMatchmaker(); err != nil {
+		logger.Error("invalid matchmaker config", "err", err)
+		os.Exit(1)
+	}
+
+	if cfg.MatchmakerProvider == config.MatchmakerProviderEdgegap {
+		if err := matchmaker.ValidateEdgegapRegion(cfg.MatchmakerDefaultRegion); err != nil {
+			logger.Error("MATCHMAKER_DEFAULT_REGION is not a valid edgegap region", "err", err)
+			os.Exit(1)
+		}
+	}
+
 	startupCtx, cancelStartup := context.WithTimeout(context.Background(), cfg.StartupTimeout)
 	defer cancelStartup()
 
@@ -59,8 +71,14 @@ func main() {
 		os.Exit(1)
 	}
 
+	s2sSvc, err := middleware.NewS2STokenService(cfg.S2SPasetoKey, cfg.S2STokenTTL)
+	if err != nil {
+		logger.Error("s2s token service init failed", "err", err)
+		os.Exit(1)
+	}
+
 	var provisioner matchmaker.GameServerProvisioner
-	if cfg.MatchmakerProvider == "local" {
+	if cfg.MatchmakerProvider == config.MatchmakerProviderLocal {
 		logger.Warn("using LOCAL provisioner — no real game server will be started")
 		provisioner = matchmaker.NewLocalProvisioner(s2sKey, cfg.S2STokenTTL)
 	} else {
@@ -90,6 +108,7 @@ func main() {
 			middleware.GRPCRecovery(),
 			middleware.GRPCLogger(),
 			middleware.GRPCRateLimiter(baseStore, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
+			middleware.GRPCS2SAuthForMethods(s2sSvc, "/matchmaker.MatchmakerService/EndMatch"),
 		),
 	)
 	pb.RegisterMatchmakerServiceServer(s, grpcServerImpl)

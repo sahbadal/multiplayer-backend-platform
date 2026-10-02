@@ -23,17 +23,29 @@ func NewLocalProvisioner(s2sKey paseto.V4SymmetricKey, s2sTokenTTL time.Duration
 }
 
 func (l *LocalProvisioner) Provision(ctx context.Context, req ProvisionRequest) (*ServerHandle, error) {
+
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("validate provision request: %w", err)
+	}
+
 	s2sToken, err := l.generateS2SToken(req.MatchID)
 	if err != nil {
 		return nil, fmt.Errorf("generate s2s token: %w", err)
 	}
 
-	return &ServerHandle{
+	handle := &ServerHandle{
 		ServerID: "local-" + req.MatchID,
+		Provider: ProviderLocal,
 		IP:       "127.0.0.1",
 		Port:     7777,
 		S2SToken: s2sToken,
-	}, nil
+	}
+
+	if err := handle.Validate(); err != nil {
+		return nil, fmt.Errorf("validate local server handle: %w", err)
+	}
+
+	return handle, nil
 }
 
 func (l *LocalProvisioner) Deprovision(ctx context.Context, serverID string) error {

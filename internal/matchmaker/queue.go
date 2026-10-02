@@ -3,6 +3,7 @@ package matchmaker
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -216,6 +217,87 @@ func (m *MatchmakingService) tryMatch(ctx context.Context, mode, region string) 
 		return
 	}
 
+	activeServer, err := NewActiveGameServer(
+		matchID,
+		mode,
+		region,
+		matchedUserIDs,
+		handle,
+	)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"failed to build active game server record",
+			"matchID", matchID,
+			"serverID", handle.ServerID,
+			"err", err,
+		)
+
+		if cleanupErr := m.provisioner.Deprovision(ctx, handle.ServerID); cleanupErr != nil {
+			slog.ErrorContext(
+				ctx,
+				"failed to cleanup server after record creation failure",
+				"matchID", matchID,
+				"serverID", handle.ServerID,
+				"err", cleanupErr,
+			)
+		}
+
+		m.requeueMatchedEntries(ctx, mode, region, matchedEntries)
+		return
+	}
+
+	serverData, err := activeServer.Marshal()
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"failed to marshal active game server",
+			"matchID", matchID,
+			"err", err,
+		)
+
+		if cleanupErr := m.provisioner.Deprovision(ctx, handle.ServerID); cleanupErr != nil {
+			slog.ErrorContext(
+				ctx,
+				"failed to cleanup server after marshal failure",
+				"matchID", matchID,
+				"serverID", handle.ServerID,
+				"err", cleanupErr,
+			)
+		}
+
+		m.requeueMatchedEntries(ctx, mode, region, matchedEntries)
+		return
+	}
+
+	if err := m.store.Set(
+		ctx,
+		KeyActiveServer(matchID),
+		string(serverData),
+		m.cfg.ActiveGameServerTTL,
+	); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"failed to save active game server",
+			"matchID", matchID,
+			"serverID", handle.ServerID,
+			"err", err,
+		)
+
+		if cleanupErr := m.provisioner.Deprovision(ctx, handle.ServerID); cleanupErr != nil {
+			slog.ErrorContext(
+				ctx,
+				"failed to cleanup untracked server",
+				"matchID", matchID,
+				"serverID", handle.ServerID,
+				"err", cleanupErr,
+			)
+		}
+
+		m.requeueMatchedEntries(ctx, mode, region, matchedEntries)
+		return
+	}
+
 	m.publishMatchFound(ctx, matchedUserIDs, MatchFoundEvent{
 		MatchID:    matchID,
 		ServerAddr: fmt.Sprintf("%s:%d", handle.IP, handle.Port),
@@ -243,4 +325,99 @@ func (m *MatchmakingService) publishMatchFound(ctx context.Context, playerIDs []
 
 func (m *MatchmakingService) isInQueue(ctx context.Context, userID, mode, region string) (bool, error) {
 	return m.store.ZExists(ctx, KeyMatchQueue(mode, region), userID)
+}
+
+func (m *MatchmakingService) requeueMatchedEntries(
+	ctx context.Context,
+	mode string,
+	region string,
+	entries []matchedEntry,
+) {
+	for _, entry := range entries {
+		if err := m.store.ZAdd(
+			ctx,
+			KeyMatchQueue(mode, region),
+			entry.Score,
+			entry.Member,
+		); err != nil {
+			slog.ErrorContext(
+				ctx,
+				"failed to requeue matched entry",
+				"member", entry.Member,
+				"mode", mode,
+				"region", region,
+				"err", err,
+			)
+		}
+	}
+}
+
+func (m *MatchmakingService) GetActiveGameServer(
+	ctx context.Context,
+	matchID string,
+) (*ActiveGameServer, error) {
+	if matchID == "" {
+		return nil, errors.New("match id is required")
+	}
+
+	serverData, err := m.store.Get(
+		ctx,
+		KeyActiveServer(matchID),
+	)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"%w: matchID=%s",
+			ErrActiveGameServerNotFound,
+			matchID,
+		)
+	}
+
+	activeServer, err := ParseActiveGameServer(serverData)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"parse active game server: %w",
+			err,
+		)
+	}
+
+	return activeServer, nil
+}
+
+func (m *MatchmakingService) RemoveActiveGameServer(
+	ctx context.Context,
+	matchID string,
+) error {
+	activeServer, err := m.GetActiveGameServer(ctx, matchID)
+	if err != nil {
+		return err
+	}
+
+	if err := m.provisioner.Deprovision(
+		ctx,
+		activeServer.ServerID,
+	); err != nil {
+		return fmt.Errorf(
+			"deprovision active game server: %w",
+			err,
+		)
+	}
+
+	if err := m.store.Delete(
+		ctx,
+		KeyActiveServer(matchID),
+	); err != nil {
+		return fmt.Errorf(
+			"delete active game server: %w",
+			err,
+		)
+	}
+
+	slog.InfoContext(
+		ctx,
+		"active game server removed",
+		"matchID", matchID,
+		"serverID", activeServer.ServerID,
+	)
+
+	return nil
 }

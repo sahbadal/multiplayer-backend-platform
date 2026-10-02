@@ -3,10 +3,13 @@ package matchmaker
 import (
 	"context"
 
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 	"github.com/valkey-io/valkey-go"
 )
 
 type MatchStore interface {
+	cache.SessionStore
+
 	ZAdd(ctx context.Context, key string, score float64, member string) error
 	ZRem(ctx context.Context, key string, members ...string) error
 	ZRangeWithScores(ctx context.Context, key string) ([]valkey.ZScore, error)

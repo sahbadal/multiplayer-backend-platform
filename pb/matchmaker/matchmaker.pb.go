@@ -365,6 +365,94 @@ func (x *LeaveAllQueuesResponse) GetQueuesLeft() int32 {
 	return 0
 }
 
+type EndMatchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndMatchRequest) Reset() {
+	*x = EndMatchRequest{}
+	mi := &file_proto_matchmaker_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndMatchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndMatchRequest) ProtoMessage() {}
+
+func (x *EndMatchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_matchmaker_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndMatchRequest.ProtoReflect.Descriptor instead.
+func (*EndMatchRequest) Descriptor() ([]byte, []int) {
+	return file_proto_matchmaker_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *EndMatchRequest) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+type EndMatchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Removed       bool                   `protobuf:"varint,1,opt,name=removed,proto3" json:"removed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndMatchResponse) Reset() {
+	*x = EndMatchResponse{}
+	mi := &file_proto_matchmaker_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndMatchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndMatchResponse) ProtoMessage() {}
+
+func (x *EndMatchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_matchmaker_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndMatchResponse.ProtoReflect.Descriptor instead.
+func (*EndMatchResponse) Descriptor() ([]byte, []int) {
+	return file_proto_matchmaker_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *EndMatchResponse) GetRemoved() bool {
+	if x != nil {
+		return x.Removed
+	}
+	return false
+}
+
 var File_proto_matchmaker_proto protoreflect.FileDescriptor
 
 const file_proto_matchmaker_proto_rawDesc = "" +
@@ -394,12 +482,17 @@ const file_proto_matchmaker_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"9\n" +
 	"\x16LeaveAllQueuesResponse\x12\x1f\n" +
 	"\vqueues_left\x18\x01 \x01(\x05R\n" +
-	"queuesLeft2\x83\x02\n" +
+	"queuesLeft\",\n" +
+	"\x0fEndMatchRequest\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\",\n" +
+	"\x10EndMatchResponse\x12\x18\n" +
+	"\aremoved\x18\x01 \x01(\bR\aremoved2\xca\x02\n" +
 	"\x11MatchmakerService\x12H\n" +
 	"\tJoinQueue\x12\x1c.matchmaker.JoinQueueRequest\x1a\x1d.matchmaker.JoinQueueResponse\x12K\n" +
 	"\n" +
 	"LeaveQueue\x12\x1d.matchmaker.LeaveQueueRequest\x1a\x1e.matchmaker.LeaveQueueResponse\x12W\n" +
-	"\x0eLeaveAllQueues\x12!.matchmaker.LeaveAllQueuesRequest\x1a\".matchmaker.LeaveAllQueuesResponseBKZIgithub.com/sahbadal/multiplayer-backend-platform/pb/matchmaker;matchmakerb\x06proto3"
+	"\x0eLeaveAllQueues\x12!.matchmaker.LeaveAllQueuesRequest\x1a\".matchmaker.LeaveAllQueuesResponse\x12E\n" +
+	"\bEndMatch\x12\x1b.matchmaker.EndMatchRequest\x1a\x1c.matchmaker.EndMatchResponseBKZIgithub.com/sahbadal/multiplayer-backend-platform/pb/matchmaker;matchmakerb\x06proto3"
 
 var (
 	file_proto_matchmaker_proto_rawDescOnce sync.Once
@@ -413,7 +506,7 @@ func file_proto_matchmaker_proto_rawDescGZIP() []byte {
 	return file_proto_matchmaker_proto_rawDescData
 }
 
-var file_proto_matchmaker_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_proto_matchmaker_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_proto_matchmaker_proto_goTypes = []any{
 	(*JoinQueueRequest)(nil),       // 0: matchmaker.JoinQueueRequest
 	(*JoinQueueResponse)(nil),      // 1: matchmaker.JoinQueueResponse
@@ -421,16 +514,20 @@ var file_proto_matchmaker_proto_goTypes = []any{
 	(*LeaveQueueResponse)(nil),     // 3: matchmaker.LeaveQueueResponse
 	(*LeaveAllQueuesRequest)(nil),  // 4: matchmaker.LeaveAllQueuesRequest
 	(*LeaveAllQueuesResponse)(nil), // 5: matchmaker.LeaveAllQueuesResponse
+	(*EndMatchRequest)(nil),        // 6: matchmaker.EndMatchRequest
+	(*EndMatchResponse)(nil),       // 7: matchmaker.EndMatchResponse
 }
 var file_proto_matchmaker_proto_depIdxs = []int32{
 	0, // 0: matchmaker.MatchmakerService.JoinQueue:input_type -> matchmaker.JoinQueueRequest
 	2, // 1: matchmaker.MatchmakerService.LeaveQueue:input_type -> matchmaker.LeaveQueueRequest
 	4, // 2: matchmaker.MatchmakerService.LeaveAllQueues:input_type -> matchmaker.LeaveAllQueuesRequest
-	1, // 3: matchmaker.MatchmakerService.JoinQueue:output_type -> matchmaker.JoinQueueResponse
-	3, // 4: matchmaker.MatchmakerService.LeaveQueue:output_type -> matchmaker.LeaveQueueResponse
-	5, // 5: matchmaker.MatchmakerService.LeaveAllQueues:output_type -> matchmaker.LeaveAllQueuesResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	6, // 3: matchmaker.MatchmakerService.EndMatch:input_type -> matchmaker.EndMatchRequest
+	1, // 4: matchmaker.MatchmakerService.JoinQueue:output_type -> matchmaker.JoinQueueResponse
+	3, // 5: matchmaker.MatchmakerService.LeaveQueue:output_type -> matchmaker.LeaveQueueResponse
+	5, // 6: matchmaker.MatchmakerService.LeaveAllQueues:output_type -> matchmaker.LeaveAllQueuesResponse
+	7, // 7: matchmaker.MatchmakerService.EndMatch:output_type -> matchmaker.EndMatchResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -447,7 +544,7 @@ func file_proto_matchmaker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_matchmaker_proto_rawDesc), len(file_proto_matchmaker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -23,12 +23,16 @@ func init() {
 
 type fakeStore struct {
 	zsets     map[string]map[string]float64
+	values    map[string]string
 	published []string
 }
 
+var _ MatchStore = (*fakeStore)(nil)
+
 func newFakeStore() *fakeStore {
 	return &fakeStore{
-		zsets: make(map[string]map[string]float64),
+		zsets:  make(map[string]map[string]float64),
+		values: make(map[string]string),
 	}
 }
 
@@ -72,8 +76,41 @@ func (f *fakeStore) Publish(ctx context.Context, channel, message string) error 
 	return nil
 }
 
+func (f *fakeStore) Set(ctx context.Context, key string, value string, ttl time.Duration) error {
+	f.values[key] = value
+	return nil
+}
+
+func (f *fakeStore) Get(ctx context.Context, key string) (string, error) {
+	value, exists := f.values[key]
+	if !exists {
+		return "", errors.New("key not found")
+	}
+
+	return value, nil
+}
+
+func (f *fakeStore) Delete(ctx context.Context, keys ...string) error {
+	for _, key := range keys {
+		delete(f.values, key)
+		delete(f.zsets, key)
+	}
+	return nil
+}
+
+func (f *fakeStore) Expire(ctx context.Context, key string, ttl time.Duration) error {
+
+	return nil
+}
+
+func (f *fakeStore) Increment(ctx context.Context, key string) (int64, error) {
+
+	return 0, nil
+}
+
 type fakeProvisioner struct {
-	fail bool
+	fail                  bool
+	deprovisionedServerID string
 }
 
 func (f *fakeProvisioner) Provision(ctx context.Context, req ProvisionRequest) (*ServerHandle, error) {
@@ -82,13 +119,23 @@ func (f *fakeProvisioner) Provision(ctx context.Context, req ProvisionRequest) (
 	}
 	return &ServerHandle{
 		ServerID: "server-1",
+		Provider: ProviderLocal,
 		IP:       "127.0.0.1",
 		Port:     7777,
 		S2SToken: "test-token",
 	}, nil
 }
 
-func (f *fakeProvisioner) Deprovision(ctx context.Context, serverID string) error {
+func (f *fakeProvisioner) Deprovision(
+	ctx context.Context,
+	serverID string,
+) error {
+	f.deprovisionedServerID = serverID
+
+	if f.fail {
+		return errors.New("deprovision failed")
+	}
+
 	return nil
 }
 
@@ -99,6 +146,7 @@ func testService(store *fakeStore, provisioner GameServerProvisioner) *Matchmaki
 		MaxSkillDiff:          100,
 		MatchCheckInterval:    time.Second,
 		MatchProvisionTimeout: time.Second,
+		ActiveGameServerTTL:   10 * time.Minute,
 	}
 	return NewMatchmakingService(store, cfg, provisioner)
 }
@@ -235,6 +283,39 @@ func TestTryMatch_CreatesMatchAndPublishesEvent(t *testing.T) {
 	if len(envelope.TargetUserIDs) != 2 {
 		t.Fatalf("expected 2 target users, got %d", len(envelope.TargetUserIDs))
 	}
+
+	serverData, exists := store.values[KeyActiveServer(envelope.Event.MatchID)]
+	if !exists {
+		t.Fatal("expected active game server record")
+	}
+
+	activeServer, err := ParseActiveGameServer(serverData)
+	if err != nil {
+		t.Fatalf("parse active game server: %v", err)
+	}
+
+	if activeServer.MatchID != envelope.Event.MatchID {
+		t.Fatalf(
+			"expected match id %s, got %s",
+			envelope.Event.MatchID,
+			activeServer.MatchID,
+		)
+	}
+
+	if activeServer.ServerID != "server-1" {
+		t.Fatalf(
+			"expected server id server-1, got %s",
+			activeServer.ServerID,
+		)
+	}
+
+	if activeServer.Provider != ProviderLocal {
+		t.Fatalf(
+			"expected provider %s, got %s",
+			ProviderLocal,
+			activeServer.Provider,
+		)
+	}
 }
 
 func TestTryMatch_RespectsSkillDifference(t *testing.T) {
@@ -277,11 +358,15 @@ func TestTryMatch_RequeuesOriginalScoresOnProvisionFailure(t *testing.T) {
 	entry2 := NewSoloQueueEntry("user-2")
 	member2, err := entry2.MarshalMember()
 
+	if err != nil {
+		t.Fatalf("marshal member2: %v", err)
+	}
+
 	if queue[member1] != 1200 {
-		t.Fatalf("expected user-1 original score 1200, got %v", queue["user-1"])
+		t.Fatalf("expected user-1 original score 1200, got %v", queue[member1])
 	}
 	if queue[member2] != 1250 {
-		t.Fatalf("expected user-2 original score 1250, got %v", queue["user-2"])
+		t.Fatalf("expected user-2 original score 1250, got %v", queue[member2])
 	}
 	if len(store.published) != 0 {
 		t.Fatal("expected no publish when provisioning fails")

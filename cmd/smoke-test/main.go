@@ -1,0 +1,295 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/coder/websocket"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+
+	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/internal/matchmaker"
+	pb "github.com/sahbadal/multiplayer-backend-platform/pb/matchmaker"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
+	"github.com/valkey-io/valkey-go"
+)
+
+const devNonce = "mock_development_nonce"
+
+type wsMessage struct {
+	Type    string          `json:"type"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+type matchFound struct {
+	MatchID    string   `json:"matchId"`
+	ServerAddr string   `json:"serverAddr"`
+	S2SToken   string   `json:"s2sToken"`
+	Players    []string `json:"players"`
+	Mode       string   `json:"mode"`
+	Region     string   `json:"region"`
+}
+
+type player struct {
+	name     string
+	token    string
+	conn     *websocket.Conn
+	incoming chan wsMessage
+}
+
+func main() {
+	userA := flag.String("userA", "smoke_alice", "meta user id for player A")
+	userB := flag.String("userB", "smoke_bob", "meta user id for player B")
+	mode := flag.String("mode", "casual", "game mode to queue for")
+	region := flag.String("region", "local", "region to queue in")
+	timeout := flag.Duration("timeout", 60*time.Second, "overall timeout")
+	flag.Parse()
+
+	cfg, err := config.Load()
+	if err != nil {
+		fail("config load", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+
+	identityURL := "http://localhost:" + cfg.Port
+	socialHTTP := "http://localhost:" + cfg.PortSocial
+	socialWS := "ws://localhost:" + cfg.PortSocial + "/ws"
+	matchmakerAddr := "localhost:" + cfg.PortMatchmaker
+
+	// 1. Health checks
+	step(1, "health checks")
+	mustHealthy(ctx, "identity", identityURL+"/health")
+	mustHealthy(ctx, "social", socialHTTP+"/health")
+
+	// 2. Login both players
+	step(2, "login players (meta dev mode)")
+	a := &player{name: *userA, token: mustLogin(ctx, identityURL, *userA)}
+	b := &player{name: *userB, token: mustLogin(ctx, identityURL, *userB)}
+	ok("both players logged in")
+
+	// 3. WebSocket connect
+	step(3, "websocket connect")
+	for _, p := range []*player{a, b} {
+		mustConnect(ctx, socialWS, p)
+		defer p.conn.Close(websocket.StatusNormalClosure, "smoke test done")
+	}
+	ok("both players connected")
+
+	// 4. Queue join
+	step(4, fmt.Sprintf("queue join (mode=%s region=%s)", *mode, *region))
+	for _, p := range []*player{a, b} {
+		mustSend(ctx, p, "match.queue_join", map[string]string{"mode": *mode, "region": *region})
+	}
+	ok("queue_join sent for both")
+
+	// 5. Wait for match.found
+	step(5, "waiting for match.found (match loop runs every MATCH_CHECK_INTERVAL)")
+	foundA := mustWaitMatchFound(ctx, a)
+	foundB := mustWaitMatchFound(ctx, b)
+	if foundA.MatchID != foundB.MatchID {
+		fail("match.found", fmt.Errorf("players got different match ids: %s vs %s", foundA.MatchID, foundB.MatchID))
+	}
+	if foundA.S2SToken == "" {
+		fail("match.found", errors.New("s2s token missing in event (needed for EndMatch in this smoke test)"))
+	}
+	ok(fmt.Sprintf("matchId=%s server=%s players=%d", foundA.MatchID, foundA.ServerAddr, len(foundA.Players)))
+
+	// 6. Active server stored in Valkey
+	step(6, "active server record in valkey")
+	vk, err := database.NewValkey(ctx, cfg)
+	if err != nil {
+		fail("valkey connect", err)
+	}
+	defer vk.Close()
+
+	serverKey := matchmaker.KeyActiveServer(foundA.MatchID)
+	if n := mustExists(ctx, vk, serverKey); n != 1 {
+		fail("valkey", fmt.Errorf("expected key %s to exist", serverKey))
+	}
+	ok("key exists: " + serverKey)
+
+	// 7. EndMatch checks
+	step(7, "EndMatch (s2s auth)")
+	conn, err := grpc.NewClient(matchmakerAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fail("grpc dial", err)
+	}
+	defer conn.Close()
+	client := pb.NewMatchmakerServiceClient(conn)
+
+	// 7a. no token → Unauthenticated
+	_, err = client.EndMatch(ctx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+	expectCode("EndMatch without token", err, codes.Unauthenticated)
+
+	authCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+foundA.S2SToken)
+
+	// 7b. valid token, different match id → PermissionDenied
+	_, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: "00000000-0000-0000-0000-000000000000"})
+	expectCode("EndMatch with mismatched match_id", err, codes.PermissionDenied)
+
+	// 7c. happy path
+	resp, err := client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+	if err != nil || !resp.Removed {
+		fail("EndMatch", fmt.Errorf("expected removed=true, got resp=%v err=%v", resp, err))
+	}
+	ok("EndMatch removed=true")
+
+	if n := mustExists(ctx, vk, serverKey); n != 0 {
+		fail("valkey", fmt.Errorf("expected key %s to be deleted", serverKey))
+	}
+	ok("active server key deleted")
+
+	// 7d. idempotent second call
+	resp, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+	if err != nil || !resp.Removed {
+		fail("EndMatch (repeat)", fmt.Errorf("expected idempotent removed=true, got resp=%v err=%v", resp, err))
+	}
+	ok("second EndMatch is idempotent")
+
+	fmt.Println("\n✅ SMOKE TEST PASSED")
+}
+
+// ---------- helpers ----------
+
+func step(n int, title string) {
+	fmt.Printf("\n[%d] %s\n", n, title)
+}
+
+func ok(msg string) {
+	fmt.Println("    ✔", msg)
+}
+
+func fail(stage string, err error) {
+	fmt.Printf("    ✘ %s: %v\n\n❌ SMOKE TEST FAILED\n", stage, err)
+	os.Exit(1)
+}
+
+func expectCode(label string, err error, want codes.Code) {
+	if got := status.Code(err); got != want {
+		fail(label, fmt.Errorf("expected %v, got %v (err=%v)", want, got, err))
+	}
+	ok(fmt.Sprintf("%s → %v", label, want))
+}
+
+func mustHealthy(ctx context.Context, name, url string) {
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		fail(name+" health", fmt.Errorf("%w (is the %s server running?)", err, name))
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		fail(name+" health", fmt.Errorf("status %d", resp.StatusCode))
+	}
+	ok(name + " is up")
+}
+
+func mustLogin(ctx context.Context, identityURL, metaUserID string) string {
+	body := fmt.Sprintf(`{"user_id":%q,"nonce":%q}`, metaUserID, devNonce)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost,
+		identityURL+"/api/v1/auth/oauth/meta/quest", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		fail("login "+metaUserID, err)
+	}
+	defer resp.Body.Close()
+
+	var out struct {
+		Success bool   `json:"success"`
+		Message string `json:"message"`
+		Error   string `json:"error"`
+		Data    struct {
+			AccessToken string `json:"access_token"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		fail("login "+metaUserID, fmt.Errorf("decode response: %w", err))
+	}
+	if resp.StatusCode != http.StatusOK || out.Data.AccessToken == "" {
+		fail("login "+metaUserID, fmt.Errorf("status=%d message=%q error=%q (is DEV_MODE=true?)",
+			resp.StatusCode, out.Message, out.Error))
+	}
+	return out.Data.AccessToken
+}
+
+func mustConnect(ctx context.Context, url string, p *player) {
+	conn, _, err := websocket.Dial(ctx, url, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + p.token}},
+	})
+	if err != nil {
+		fail("ws connect "+p.name, err)
+	}
+	p.conn = conn
+	p.incoming = make(chan wsMessage, 64)
+
+	// reader goroutine: keeps the connection alive (handles pings) and forwards messages
+	go func() {
+		defer close(p.incoming)
+		for {
+			_, data, err := conn.Read(context.Background())
+			if err != nil {
+				return
+			}
+			var msg wsMessage
+			if json.Unmarshal(data, &msg) == nil {
+				p.incoming <- msg
+			}
+		}
+	}()
+}
+
+func mustSend(ctx context.Context, p *player, msgType string, payload any) {
+	raw, _ := json.Marshal(payload)
+	data, _ := json.Marshal(wsMessage{Type: msgType, Payload: raw})
+	if err := p.conn.Write(ctx, websocket.MessageText, data); err != nil {
+		fail("ws send "+msgType+" for "+p.name, err)
+	}
+}
+
+func mustWaitMatchFound(ctx context.Context, p *player) matchFound {
+	for {
+		select {
+		case <-ctx.Done():
+			fail("match.found for "+p.name, errors.New("timed out — check matchmaker logs (region/mode loop running?)"))
+		case msg, open := <-p.incoming:
+			if !open {
+				fail("match.found for "+p.name, errors.New("websocket closed by server"))
+			}
+			switch msg.Type {
+			case "match.found":
+				var mf matchFound
+				if err := json.Unmarshal(msg.Payload, &mf); err != nil {
+					fail("match.found decode", err)
+				}
+				return mf
+			case "error":
+				fail("server error for "+p.name, errors.New(string(msg.Payload)))
+			default:
+				fmt.Printf("    · %s received %s\n", p.name, msg.Type)
+			}
+		}
+	}
+}
+
+func mustExists(ctx context.Context, vk valkey.Client, key string) int64 {
+	n, err := vk.Do(ctx, vk.B().Exists().Key(key).Build()).AsInt64()
+	if err != nil {
+		fail("valkey exists "+key, err)
+	}
+	return n
+}

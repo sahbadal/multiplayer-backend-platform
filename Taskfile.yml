@@ -137,3 +137,8 @@ tasks:
     desc: "Run DB-Sync_Worker server"
     cmds:
     - go run cmd/db-sync-worker/main.go
+
+  smoke:
+    desc: "Run local end-to-end smoke test (services must be running)"
+    cmds:
+    - go run ./cmd/smoke-test

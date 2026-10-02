@@ -8,6 +8,7 @@ service MatchmakerService {
   rpc JoinQueue (JoinQueueRequest) returns (JoinQueueResponse);
   rpc LeaveQueue (LeaveQueueRequest) returns (LeaveQueueResponse);
   rpc LeaveAllQueues (LeaveAllQueuesRequest) returns (LeaveAllQueuesResponse);
+  rpc EndMatch (EndMatchRequest) returns (EndMatchResponse);
 }
 
 message JoinQueueRequest {
@@ -42,4 +43,12 @@ message LeaveAllQueuesRequest {
 
 message LeaveAllQueuesResponse {
   int32 queues_left = 1;
+}
+
+message EndMatchRequest {
+  string match_id = 1;
+}
+
+message EndMatchResponse {
+  bool removed = 1;
 }

@@ -114,6 +114,7 @@ type Config struct {
 	EdgegapVersionName    string
 	S2SPasetoKey          string
 	S2STokenTTL           time.Duration
+	ActiveGameServerTTL   time.Duration
 
 	// AWS Configuration
 	AWSRegion               string
@@ -212,7 +213,7 @@ func Load() (*Config, error) {
 
 		// Flags
 		WSJSONMode:              getEnvBool("WS_JSON_MODE", false),
-		MatchmakerProvider:      getEnv("MATCHMAKER_PROVIDER", "edgegap"),
+		MatchmakerProvider:      getEnv("MATCHMAKER_PROVIDER", "local"),
 		MatchmakerDefaultRegion: getEnv("MATCHMAKER_DEFAULT_REGION", "local"),
 
 		// Matchmaker
@@ -227,7 +228,8 @@ func Load() (*Config, error) {
 		EdgegapAppName:        getEnv("EDGEGAP_APP_NAME", ""),
 		EdgegapVersionName:    getEnv("EDGEGAP_VERSION_NAME", ""),
 		S2SPasetoKey:          getEnv("S2S_PASETO_KEY", ""),
-		S2STokenTTL:           getEnvDuration("S2S_TOKEN_TTL", 30*time.Minute),
+		S2STokenTTL:           getEnvDuration("S2S_TOKEN_TTL", 6*time.Hour),
+		ActiveGameServerTTL:   getEnvDuration("ACTIVE_GAME_SERVER_TTL", 6*time.Hour),
 
 		// AWS Configuration
 		AWSRegion:               getEnv("AWS_REGION", "ap-south-1"),
@@ -255,6 +257,11 @@ func Load() (*Config, error) {
 
 	if len(cfg.S2SPasetoKey) != 64 {
 		return nil, fmt.Errorf("S2S_PASETO_KEY must be a 64-character hex string (32 bytes)")
+	}
+
+	if cfg.S2STokenTTL < cfg.ActiveGameServerTTL {
+		return nil, fmt.Errorf("S2S_TOKEN_TTL (%s) must be >= ACTIVE_GAME_SERVER_TTL (%s)",
+			cfg.S2STokenTTL, cfg.ActiveGameServerTTL)
 	}
 
 	return cfg, nil
@@ -310,4 +317,38 @@ func getEnvBool(key string, fallback bool) bool {
 		}
 	}
 	return fallback
+}
+
+const (
+	MatchmakerProviderLocal   = "local"
+	MatchmakerProviderEdgegap = "edgegap"
+)
+
+// ValidateMatchmaker checks settings that only the matchmaker server needs.
+// Kept out of Load() because every service shares Load().
+func (c *Config) ValidateMatchmaker() error {
+	switch c.MatchmakerProvider {
+	case MatchmakerProviderLocal:
+		return nil
+
+	case MatchmakerProviderEdgegap:
+		var missing []string
+		if c.EdgegapAPIKey == "" {
+			missing = append(missing, "EDGEGAP_API_KEY")
+		}
+		if c.EdgegapAppName == "" {
+			missing = append(missing, "EDGEGAP_APP_NAME")
+		}
+		if c.EdgegapVersionName == "" {
+			missing = append(missing, "EDGEGAP_VERSION_NAME")
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("MATCHMAKER_PROVIDER=edgegap requires: %s", strings.Join(missing, ", "))
+		}
+		return nil
+
+	default:
+		return fmt.Errorf("MATCHMAKER_PROVIDER must be %q or %q, got %q",
+			MatchmakerProviderLocal, MatchmakerProviderEdgegap, c.MatchmakerProvider)
+	}
 }
