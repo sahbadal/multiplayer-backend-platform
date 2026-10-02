@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/internal/testutil"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
 )
@@ -28,27 +29,14 @@ func init() {
 func newTestInfra(t *testing.T) (WSRepository, WSStore, *config.Config) {
 	t.Helper()
 
-	cfg := &config.Config{
-		DBUrl:            "postgres://postgres:password8541@localhost:5432/app_db?sslmode=disable",
-		ValkeyAddr:       "localhost:6379",
-		AccessPasetoKey:  "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
-		WSPresenceTTL:    5 * time.Minute,
-		WSJSONMode:       true,
-		WSSendBufferSize: 256,
-		WSPingInterval:   30 * time.Second,
-		WSWriteTimeout:   10 * time.Second,
-		DBMinConns:       2,
-		DBMaxConns:       10,
-		DBMaxConnIdle:    15 * time.Minute,
-	}
+	cfg := testutil.Config(t)
 
 	startupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	dbPool, err := database.NewPostgres(startupCtx, cfg)
 	if err != nil {
-		t.Skip("Skipping integration test: Postgres not available on localhost:5432")
-		return nil, nil, nil
+		t.Skipf("Skipping integration test: Postgres not available: %v", err)
 	}
 	t.Cleanup(func() {
 		dbPool.Exec(context.Background(),

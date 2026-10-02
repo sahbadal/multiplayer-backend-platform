@@ -20,8 +20,9 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: password8541
           POSTGRES_DB: app_db
+          # Throwaway CI database, only reachable inside this job — no password needed.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: [5432:5432]
         options: >-
           --health-cmd pg_isready
@@ -30,7 +31,7 @@ jobs:
           --health-retries 10
 
       valkey:
-        image: valkey/valkey:latest
+        image: valkey/valkey:8.0-alpine
         ports: [6379:6379]
 
     steps:
@@ -41,9 +42,15 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.26'
-          # Enable module caching to speed up builds
           cache: true
           cache-dependency-path: go.sum
+
+      # Fresh random keys every run — nothing secret is committed.
+      - name: Generate test keys
+        run: |
+          echo "ACCESS_PASETO_KEY=$(openssl rand -hex 32)"  >> "$GITHUB_ENV"
+          echo "REFRESH_PASETO_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "S2S_PASETO_KEY=$(openssl rand -hex 32)"     >> "$GITHUB_ENV"
 
       # STEP 1: Build Check (Syntax check)
       - name: Build & Vet Check
@@ -51,22 +58,19 @@ jobs:
           go build -v ./...
           go vet ./...
 
-      # STEP 2: Database Migration 
+      # STEP 2: Database Migration
       - name: Run Migrations
-        run: |
-          PGPASSWORD=password8541 psql -h localhost -U postgres -d app_db -f init.sql
+        run: psql -h localhost -U postgres -d app_db -f init.sql
 
       # STEP 3: Run Tests
       - name: Run Tests
         run: go test -v -race -p 1 ./...
         env:
-          DB_URL: postgres://postgres:password8541@localhost:5432/app_db?sslmode=disable
+          DB_URL: postgres://postgres@localhost:5432/app_db?sslmode=disable
           VALKEY_ADDR: localhost:6379
-          ACCESS_PASETO_KEY: REMOVED_CI_TEST_KEY
-          REFRESH_PASETO_KEY: REMOVED_CI_TEST_KEY
           RESEND_API_KEY: mock_key
           RESEND_URL: https://mock.resend.invalid
-          RESEND_FROM: noreply@test.com
+          RESEND_FROM: noreply@test.invalid
           GOOGLE_CLIENT_ID: mock_client_id
           GOOGLE_CLIENT_SECRET: mock_client_secret
           GOOGLE_REDIRECT_URL: http://localhost:8080/api/v1/auth/oauth/google/callback

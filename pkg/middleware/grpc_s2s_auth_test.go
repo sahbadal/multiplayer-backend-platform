@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sahbadal/multiplayer-backend-platform/internal/testutil"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -12,10 +13,11 @@ import (
 )
 
 const (
-	testS2SKey        = "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f"
 	protectedMethod   = "/matchmaker.MatchmakerService/EndMatch"
 	unprotectedMethod = "/matchmaker.MatchmakerService/JoinQueue"
 )
+
+var testS2SKey = testutil.RandomKeyHex()
 
 func newTestS2S(t *testing.T) *S2STokenService {
 	t.Helper()

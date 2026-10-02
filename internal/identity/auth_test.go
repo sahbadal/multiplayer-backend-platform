@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/internal/testutil"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
 )
@@ -23,31 +23,14 @@ func (m *MockMailer) SendOTP(_ context.Context, _, _, _ string) error {
 func newTestService(t *testing.T) (*OTPService, *TokenService, UserRepository) {
 	t.Helper()
 
-	cfg := &config.Config{
-		DBUrl:              "postgres://postgres:password8541@localhost:5432/app_db?sslmode=disable",
-		ValkeyAddr:         "localhost:6379",
-		AccessPasetoKey:    "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
-		RefreshPasetoKey:   "8f8e8d8c8b8a898887868584838281807f7e7d7c7b7a79787776757473727170",
-		OTPExpiry:          5 * time.Minute,
-		OTPMaxAttempts:     5,
-		OTPLockoutDuration: 10 * time.Minute,
-		AccessTokenExpiry:  15 * time.Minute,
-		RefreshTokenExpiry: 7 * 24 * time.Hour,
-		DBMinConns:         2,
-		DBMaxConns:         10,
-		DBMaxConnIdle:      15 * time.Minute,
-		ResendKey:          "mock_key",
-		ResendURL:          "https://mock.resend.invalid",
-		ResendFrom:         "noreply@test.com",
-	}
+	cfg := testutil.Config(t)
 
 	startupCtx, cancelStartup := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancelStartup()
 
 	dbPool, err := database.NewPostgres(startupCtx, cfg)
 	if err != nil {
-		t.Skip("Skipping integration test: Postgres not available on localhost:5432")
-		return nil, nil, nil
+		t.Skipf("Skipping integration test: Postgres not available: %v", err)
 	}
 	t.Cleanup(func() {
 		_, err := dbPool.Exec(context.Background(), "TRUNCATE users, refresh_tokens, credentials RESTART IDENTITY CASCADE")

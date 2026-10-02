@@ -6,19 +6,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	config "github.com/sahbadal/multiplayer-backend-platform/config"
+	"github.com/sahbadal/multiplayer-backend-platform/internal/testutil"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
 )
 
 func newTestRepo(t *testing.T) (*postgresRepository, string) {
 	t.Helper()
 
-	cfg := &config.Config{
-		DBUrl:         "postgres://postgres:password8541@localhost:5432/app_db?sslmode=disable",
-		DBMinConns:    2,
-		DBMaxConns:    10,
-		DBMaxConnIdle: 15 * time.Minute,
-	}
+	cfg := testutil.Config(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

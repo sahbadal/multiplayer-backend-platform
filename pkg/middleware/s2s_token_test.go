@@ -3,6 +3,8 @@ package middleware
 import (
 	"testing"
 	"time"
+
+	"github.com/sahbadal/multiplayer-backend-platform/internal/testutil"
 )
 
 // newTestS2S and testS2SKey come from grpc_s2s_auth_test.go (same package).
@@ -39,8 +41,7 @@ func TestS2SToken_Expired_Rejected(t *testing.T) {
 func TestS2SToken_WrongKey_Rejected(t *testing.T) {
 	token, _ := newTestS2S(t).Issue("match-1")
 
-	other, err := NewS2STokenService(
-		"8f8e8d8c8b8a898887868584838281807f7e7d7c7b7a79787776757473727170", time.Minute)
+	other, err := NewS2STokenService(testutil.RandomKeyHex(), time.Minute)
 	if err != nil {
 		t.Fatalf("NewS2STokenService: %v", err)
 	}
