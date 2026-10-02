@@ -17,21 +17,23 @@ import (
 type MatchFoundEvent struct {
 	MatchID    string   `json:"matchId"`
 	ServerAddr string   `json:"serverAddr"`
-	S2SToken   string   `json:"s2sToken"`
+	JoinTicket string   `json:"joinTicket,omitempty"`
 	Players    []string `json:"players"`
 	Mode       string   `json:"mode"`
 	Region     string   `json:"region"`
 }
 
 type matchAnnouncement struct {
-	TargetUserIDs []string        `json:"targetUserIds"`
-	Event         MatchFoundEvent `json:"event"`
+	TargetUserIDs []string          `json:"targetUserIds"`
+	JoinTickets   map[string]string `json:"joinTickets"`
+	Event         MatchFoundEvent   `json:"event"`
 }
 
 type MatchmakingService struct {
 	store       MatchStore
 	cfg         *config.Config
 	provisioner GameServerProvisioner
+	tickets     JoinTicketIssuer
 }
 
 type matchedEntry struct {
@@ -40,8 +42,8 @@ type matchedEntry struct {
 	Score  float64
 }
 
-func NewMatchmakingService(store MatchStore, cfg *config.Config, provisioner GameServerProvisioner) *MatchmakingService {
-	return &MatchmakingService{store: store, cfg: cfg, provisioner: provisioner}
+func NewMatchmakingService(store MatchStore, cfg *config.Config, provisioner GameServerProvisioner, tickets JoinTicketIssuer) *MatchmakingService {
+	return &MatchmakingService{store: store, cfg: cfg, provisioner: provisioner, tickets: tickets}
 }
 
 func (m *MatchmakingService) JoinQueue(ctx context.Context, userID, mode, region string, skillRating float64, partyID string, partyMemberIDs []string) (alreadyQueued bool, queueSize int64, err error) {
@@ -217,6 +219,19 @@ func (m *MatchmakingService) tryMatch(ctx context.Context, mode, region string) 
 		return
 	}
 
+	joinTickets, err := issueJoinTickets(m.tickets, matchID, matchedUserIDs, m.cfg.JoinTicketTTL)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to issue join tickets", "matchID", matchID, "err", err)
+
+		if cleanupErr := m.provisioner.Deprovision(ctx, handle.ServerID); cleanupErr != nil {
+			slog.ErrorContext(ctx, "failed to cleanup server after ticket failure",
+				"matchID", matchID, "serverID", handle.ServerID, "err", cleanupErr)
+		}
+
+		m.requeueMatchedEntries(ctx, mode, region, matchedEntries)
+		return
+	}
+
 	activeServer, err := NewActiveGameServer(
 		matchID,
 		mode,
@@ -298,19 +313,19 @@ func (m *MatchmakingService) tryMatch(ctx context.Context, mode, region string) 
 		return
 	}
 
-	m.publishMatchFound(ctx, matchedUserIDs, MatchFoundEvent{
+	m.publishMatchFound(ctx, matchedUserIDs, joinTickets, MatchFoundEvent{
 		MatchID:    matchID,
 		ServerAddr: fmt.Sprintf("%s:%d", handle.IP, handle.Port),
-		S2SToken:   handle.S2SToken,
 		Players:    matchedUserIDs,
 		Mode:       mode,
 		Region:     region,
 	})
 }
 
-func (m *MatchmakingService) publishMatchFound(ctx context.Context, playerIDs []string, event MatchFoundEvent) {
+func (m *MatchmakingService) publishMatchFound(ctx context.Context, playerIDs []string, joinTickets map[string]string, event MatchFoundEvent) {
 	envelope := matchAnnouncement{
 		TargetUserIDs: playerIDs,
+		JoinTickets:   joinTickets,
 		Event:         event,
 	}
 	data, err := json.Marshal(envelope)

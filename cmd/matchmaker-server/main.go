@@ -92,7 +92,7 @@ func main() {
 	}
 
 	// 5. Wire service layer
-	matchSvc := matchmaker.NewMatchmakingService(matchStore, cfg, provisioner)
+	matchSvc := matchmaker.NewMatchmakingService(matchStore, cfg, provisioner, s2sSvc)
 	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc, cfg.MatchmakerDefaultRegion)
 
 	// 6. TCP listener

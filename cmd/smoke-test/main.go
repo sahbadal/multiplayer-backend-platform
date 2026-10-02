@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,7 @@ import (
 	"github.com/sahbadal/multiplayer-backend-platform/internal/matchmaker"
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/matchmaker"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 	"github.com/valkey-io/valkey-go"
 )
 
@@ -35,7 +37,7 @@ type wsMessage struct {
 type matchFound struct {
 	MatchID    string   `json:"matchId"`
 	ServerAddr string   `json:"serverAddr"`
-	S2SToken   string   `json:"s2sToken"`
+	JoinTicket string   `json:"joinTicket"`
 	Players    []string `json:"players"`
 	Mode       string   `json:"mode"`
 	Region     string   `json:"region"`
@@ -102,10 +104,21 @@ func main() {
 	if foundA.MatchID != foundB.MatchID {
 		fail("match.found", fmt.Errorf("players got different match ids: %s vs %s", foundA.MatchID, foundB.MatchID))
 	}
-	if foundA.S2SToken == "" {
-		fail("match.found", errors.New("s2s token missing in event (needed for EndMatch in this smoke test)"))
-	}
 	ok(fmt.Sprintf("matchId=%s server=%s players=%d", foundA.MatchID, foundA.ServerAddr, len(foundA.Players)))
+	ok("no s2sToken in client payloads")
+
+	// 5b. Join tickets — verified the way a game server would
+	step(5, "join tickets")
+	s2s, err := middleware.NewS2STokenService(cfg.S2SPasetoKey, cfg.S2STokenTTL)
+	if err != nil {
+		fail("s2s service", err)
+	}
+	userIDA := mustVerifyTicket(s2s, a.name, foundA)
+	userIDB := mustVerifyTicket(s2s, b.name, foundB)
+	if userIDA == userIDB {
+		fail("join tickets", errors.New("both players got a ticket for the same user"))
+	}
+	ok("each player has their own valid ticket for this match")
 
 	// 6. Active server stored in Valkey
 	step(6, "active server record in valkey")
@@ -134,13 +147,25 @@ func main() {
 	_, err = client.EndMatch(ctx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
 	expectCode("EndMatch without token", err, codes.Unauthenticated)
 
-	authCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+foundA.S2SToken)
+	// 7b. a player's join ticket must NOT work as a game-server token
+	ticketCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+foundA.JoinTicket)
+	_, err = client.EndMatch(ticketCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+	expectCode("EndMatch with player join ticket", err, codes.Unauthenticated)
 
-	// 7b. valid token, different match id → PermissionDenied
+	// From here on we act as the game server: in production the server receives
+	// its S2S token via the S2S_TOKEN env var from the provisioner. Here we mint
+	// one with the same key, because clients no longer receive it.
+	s2sToken, err := s2s.Issue(foundA.MatchID)
+	if err != nil {
+		fail("mint s2s token", err)
+	}
+	authCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+s2sToken)
+
+	// 7c. valid token, different match id → PermissionDenied
 	_, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: "00000000-0000-0000-0000-000000000000"})
 	expectCode("EndMatch with mismatched match_id", err, codes.PermissionDenied)
 
-	// 7c. happy path
+	// 7d. happy path
 	resp, err := client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
 	if err != nil || !resp.Removed {
 		fail("EndMatch", fmt.Errorf("expected removed=true, got resp=%v err=%v", resp, err))
@@ -152,7 +177,7 @@ func main() {
 	}
 	ok("active server key deleted")
 
-	// 7d. idempotent second call
+	// 7e. idempotent second call
 	resp, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
 	if err != nil || !resp.Removed {
 		fail("EndMatch (repeat)", fmt.Errorf("expected idempotent removed=true, got resp=%v err=%v", resp, err))
@@ -272,6 +297,9 @@ func mustWaitMatchFound(ctx context.Context, p *player) matchFound {
 			}
 			switch msg.Type {
 			case "match.found":
+				if bytes.Contains(msg.Payload, []byte("s2sToken")) {
+					fail("security", fmt.Errorf("%s received an s2sToken in match.found: %s", p.name, msg.Payload))
+				}
 				var mf matchFound
 				if err := json.Unmarshal(msg.Payload, &mf); err != nil {
 					fail("match.found decode", err)
@@ -292,4 +320,33 @@ func mustExists(ctx context.Context, vk valkey.Client, key string) int64 {
 		fail("valkey exists "+key, err)
 	}
 	return n
+}
+
+// mustVerifyTicket checks the player's join ticket and returns the user ID inside it.
+func mustVerifyTicket(s2s *middleware.S2STokenService, name string, mf matchFound) string {
+	if mf.JoinTicket == "" {
+		fail("join ticket for "+name, errors.New("joinTicket missing in match.found"))
+	}
+
+	matchID, userID, err := s2s.VerifyJoinTicket(mf.JoinTicket)
+	if err != nil {
+		fail("join ticket for "+name, err)
+	}
+	if matchID != mf.MatchID {
+		fail("join ticket for "+name, fmt.Errorf("ticket match_id %s != event matchId %s", matchID, mf.MatchID))
+	}
+
+	inMatch := false
+	for _, p := range mf.Players {
+		if p == userID {
+			inMatch = true
+			break
+		}
+	}
+	if !inMatch {
+		fail("join ticket for "+name, fmt.Errorf("ticket user %s is not in match players", userID))
+	}
+
+	ok(fmt.Sprintf("%s ticket valid (user=%s)", name, userID))
+	return userID
 }

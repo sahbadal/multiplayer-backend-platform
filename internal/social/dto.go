@@ -125,15 +125,16 @@ type MatchReadyCheckEvent struct {
 type MatchFoundEvent struct {
 	MatchID    string   `json:"matchId"`
 	ServerAddr string   `json:"serverAddr"`
-	S2SToken   string   `json:"s2sToken"`
+	JoinTicket string   `json:"joinTicket,omitempty"`
 	Players    []string `json:"players"`
 	Mode       string   `json:"mode"`
 	Region     string   `json:"region"`
 }
 
 type MatchFoundAnnouncement struct {
-	TargetUserIDs []string        `json:"targetUserIds"`
-	Event         MatchFoundEvent `json:"event"`
+	TargetUserIDs []string          `json:"targetUserIds"`
+	JoinTickets   map[string]string `json:"joinTickets"`
+	Event         MatchFoundEvent   `json:"event"`
 }
 
 type MatchQueueJoinPayload struct {

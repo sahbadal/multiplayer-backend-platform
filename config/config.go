@@ -115,6 +115,7 @@ type Config struct {
 	S2SPasetoKey          string
 	S2STokenTTL           time.Duration
 	ActiveGameServerTTL   time.Duration
+	JoinTicketTTL         time.Duration
 
 	// AWS Configuration
 	AWSRegion               string
@@ -230,6 +231,7 @@ func Load() (*Config, error) {
 		S2SPasetoKey:          getEnv("S2S_PASETO_KEY", ""),
 		S2STokenTTL:           getEnvDuration("S2S_TOKEN_TTL", 6*time.Hour),
 		ActiveGameServerTTL:   getEnvDuration("ACTIVE_GAME_SERVER_TTL", 6*time.Hour),
+		JoinTicketTTL:         getEnvDuration("JOIN_TICKET_TTL", 5*time.Minute),
 
 		// AWS Configuration
 		AWSRegion:               getEnv("AWS_REGION", "ap-south-1"),
@@ -262,6 +264,10 @@ func Load() (*Config, error) {
 	if cfg.S2STokenTTL < cfg.ActiveGameServerTTL {
 		return nil, fmt.Errorf("S2S_TOKEN_TTL (%s) must be >= ACTIVE_GAME_SERVER_TTL (%s)",
 			cfg.S2STokenTTL, cfg.ActiveGameServerTTL)
+	}
+
+	if cfg.JoinTicketTTL <= 0 {
+		return nil, fmt.Errorf("JOIN_TICKET_TTL must be positive")
 	}
 
 	return cfg, nil

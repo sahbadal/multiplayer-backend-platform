@@ -158,9 +158,10 @@ func (s *MatchEventSubscriber) Subscribe(ctx context.Context) {
 				}
 			}
 
-			// deliver match.found event to all matched players
-			event := NewOutgoing(EventMatchFound, envelope.Event)
+			// deliver match.found to every matched player — each one gets
+			// only their own join ticket, never another player's.
 			for _, userID := range envelope.TargetUserIDs {
+				event := NewOutgoing(EventMatchFound, playerMatchFoundEvent(envelope, userID))
 				sent := s.hub.SendToUser(ctx, userID, event)
 				if !sent {
 					slog.WarnContext(ctx, "matched player not connected on this social instance",
@@ -190,4 +191,12 @@ func (s *MatchEventSubscriber) Subscribe(ctx context.Context) {
 		slog.InfoContext(ctx, "matchmaker event subscriber stopped")
 		return
 	}
+}
+
+// playerMatchFoundEvent builds the match.found payload for one player:
+// shared match info plus only that player's join ticket.
+func playerMatchFoundEvent(envelope MatchFoundAnnouncement, userID string) MatchFoundEvent {
+	event := envelope.Event // struct copy — the shared envelope is never mutated
+	event.JoinTicket = envelope.JoinTickets[userID]
+	return event
 }

@@ -147,8 +147,9 @@ func testService(store *fakeStore, provisioner GameServerProvisioner) *Matchmaki
 		MatchCheckInterval:    time.Second,
 		MatchProvisionTimeout: time.Second,
 		ActiveGameServerTTL:   10 * time.Minute,
+		JoinTicketTTL:         time.Minute,
 	}
-	return NewMatchmakingService(store, cfg, provisioner)
+	return NewMatchmakingService(store, cfg, provisioner, &fakeTicketIssuer{})
 }
 
 func TestJoinQueue_AddsPlayer(t *testing.T) {
