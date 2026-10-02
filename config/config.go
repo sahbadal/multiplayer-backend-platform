@@ -116,6 +116,10 @@ type Config struct {
 	S2STokenTTL           time.Duration
 	ActiveGameServerTTL   time.Duration
 	JoinTicketTTL         time.Duration
+	MatchMaxXP            int
+	MatchMaxCoins         int
+	MatchMaxQuests        int
+	MatchMaxLootQuantity  int
 
 	// AWS Configuration
 	AWSRegion               string
@@ -232,6 +236,10 @@ func Load() (*Config, error) {
 		S2STokenTTL:           getEnvDuration("S2S_TOKEN_TTL", 6*time.Hour),
 		ActiveGameServerTTL:   getEnvDuration("ACTIVE_GAME_SERVER_TTL", 6*time.Hour),
 		JoinTicketTTL:         getEnvDuration("JOIN_TICKET_TTL", 5*time.Minute),
+		MatchMaxXP:            getEnvIntStd("MATCH_MAX_XP", 5000),
+		MatchMaxCoins:         getEnvIntStd("MATCH_MAX_COINS", 2000),
+		MatchMaxQuests:        getEnvIntStd("MATCH_MAX_QUESTS", 20),
+		MatchMaxLootQuantity:  getEnvIntStd("MATCH_MAX_LOOT_QUANTITY", 10),
 
 		// AWS Configuration
 		AWSRegion:               getEnv("AWS_REGION", "ap-south-1"),
@@ -268,6 +276,10 @@ func Load() (*Config, error) {
 
 	if cfg.JoinTicketTTL <= 0 {
 		return nil, fmt.Errorf("JOIN_TICKET_TTL must be positive")
+	}
+
+	if cfg.MatchMaxXP <= 0 || cfg.MatchMaxCoins <= 0 || cfg.MatchMaxQuests <= 0 || cfg.MatchMaxLootQuantity <= 0 {
+		return nil, fmt.Errorf("MATCH_MAX_* reward limits must be positive")
 	}
 
 	return cfg, nil

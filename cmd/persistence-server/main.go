@@ -13,6 +13,8 @@ import (
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
 	"github.com/sahbadal/multiplayer-backend-platform/internal/persistence"
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/persistence"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/database"
 	applogger "github.com/sahbadal/multiplayer-backend-platform/pkg/logger"
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 
@@ -31,11 +33,44 @@ func main() {
 		os.Exit(1)
 	}
 
+	startupCtx, cancelStartup := context.WithTimeout(context.Background(), cfg.StartupTimeout)
+	defer cancelStartup()
+
 	s2sSvc, err := middleware.NewS2STokenService(cfg.S2SPasetoKey, cfg.S2STokenTTL)
 	if err != nil {
 		logger.Error("s2s token service init failed", "err", err)
 		os.Exit(1)
 	}
+
+	// Valkey — needed to read the active match roster written by the matchmaker
+	// and to make sure each match result is accepted only once.
+	valkeyClient, err := database.NewValkey(startupCtx, cfg)
+	if err != nil {
+		logger.Error("valkey init failed", "err", err)
+		os.Exit(1)
+	}
+
+	guardStore, ok := cache.NewValkeyStore(valkeyClient).(persistence.GuardStore)
+	if !ok {
+		logger.Error("valkey store does not implement persistence.GuardStore")
+		os.Exit(1)
+	}
+	guard := persistence.NewValkeyMatchGuard(guardStore)
+
+	limits := persistence.RewardLimits{
+		MaxXP:           int64(cfg.MatchMaxXP),
+		MaxCoins:        int64(cfg.MatchMaxCoins),
+		MaxQuests:       int32(cfg.MatchMaxQuests),
+		MaxPlaytimeMins: int64(cfg.ActiveGameServerTTL.Minutes()),
+		MaxLootQuantity: int32(cfg.MatchMaxLootQuantity),
+	}
+	logger.Info("reward limits loaded",
+		"maxXP", limits.MaxXP,
+		"maxCoins", limits.MaxCoins,
+		"maxQuests", limits.MaxQuests,
+		"maxPlaytimeMins", limits.MaxPlaytimeMins,
+		"maxLootQuantity", limits.MaxLootQuantity,
+	)
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(),
 		awsconfig.WithRegion(cfg.AWSRegion),
@@ -49,7 +84,7 @@ func main() {
 
 	//publisher := persistence.NewLocalPublisher()
 	publisher := persistence.NewSQSPublisher(sqsClient, cfg.SQSMatchResultsQueueURL)
-	server := persistence.NewServer(publisher)
+	server := persistence.NewServer(publisher, guard, limits)
 
 	lis, err := net.Listen("tcp", ":"+cfg.PortPersistence)
 	if err != nil {
@@ -101,5 +136,6 @@ func main() {
 		s.Stop()
 	}
 
+	valkeyClient.Close()
 	logger.Info("persistence-server stopped")
 }

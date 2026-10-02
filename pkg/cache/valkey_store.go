@@ -91,3 +91,16 @@ func (v *valkeySessionStore) ZExists(ctx context.Context, key string, member str
 	}
 	return true, nil
 }
+
+// SetNX sets key only if it does not exist. Returns true if it was set.
+func (v *valkeySessionStore) SetNX(ctx context.Context, key, value string, ttl time.Duration) (bool, error) {
+	cmd := v.client.B().Set().Key(key).Value(value).Nx().Ex(ttl).Build()
+	err := v.client.Do(ctx, cmd).Error()
+	if valkey.IsValkeyNil(err) {
+		return false, nil // key already existed
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
