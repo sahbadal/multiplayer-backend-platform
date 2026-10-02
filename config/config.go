@@ -59,10 +59,11 @@ type Config struct {
 	GoogleRedirectURL  string
 
 	// Meta Quest
-	MetaAppID      string
-	MetaAppSecret  string
-	DevMode        bool
-	MetaAPITimeout time.Duration
+	MetaAppID         string
+	MetaAppSecret     string
+	DevMode           bool
+	TrustProxyHeaders bool
+	MetaAPITimeout    time.Duration
 
 	// WebAuthn
 	WebAuthnLoginTimeout time.Duration
@@ -179,10 +180,11 @@ func Load() (*Config, error) {
 		GoogleRedirectURL:  getEnv("GOOGLE_REDIRECT_URL", ""),
 
 		// Meta Quest
-		MetaAppID:      getEnv("META_APP_ID", ""),
-		MetaAppSecret:  getEnv("META_APP_SECRET", ""),
-		DevMode:        getEnvBool("DEV_MODE", true),
-		MetaAPITimeout: getEnvDuration("META_API_TIMEOUT", 10*time.Second),
+		MetaAppID:         getEnv("META_APP_ID", ""),
+		MetaAppSecret:     getEnv("META_APP_SECRET", ""),
+		DevMode:           getEnvBool("DEV_MODE", false),
+		TrustProxyHeaders: getEnvBool("TRUST_PROXY_HEADERS", false),
+		MetaAPITimeout:    getEnvDuration("META_API_TIMEOUT", 10*time.Second),
 
 		// WebAuthn
 		WebAuthnLoginTimeout: getEnvDuration("WEBAUTHN_LOGIN_TIMEOUT", 2*time.Minute),

@@ -2,6 +2,7 @@ package identity
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -30,9 +31,15 @@ func NewRouter(cfg *config.Config, authHandler *AuthHandler, oauthHandler *OAuth
 		w.Write([]byte(`{"status":"ok"}`))
 	})
 
-	// Rate limiter key extractor — uses Email from header for more accurate rate limiting.
-	emailExtractor := func(r *http.Request) string {
-		return r.Header.Get("X-RateLimit-Email")
+	// byEmail: per-email limit (email read from the JSON body the handler uses)
+	// plus a 2x per-IP limit. Clients can't dodge it by changing a header.
+	byEmail := func(limit int, window time.Duration) func(http.Handler) http.Handler {
+		return customMiddleware.RateLimiter(store, limit, window, cfg.TrustProxyHeaders, customMiddleware.EmailFromJSONBody)
+	}
+
+	// byIP: per-IP limit only (routes without an email in the body).
+	byIP := func(limit int, window time.Duration) func(http.Handler) http.Handler {
+		return customMiddleware.RateLimiter(store, limit, window, cfg.TrustProxyHeaders, nil)
 	}
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -40,35 +47,27 @@ func NewRouter(cfg *config.Config, authHandler *AuthHandler, oauthHandler *OAuth
 		r.Route("/auth", func(r chi.Router) {
 			// Public Routes
 
-			// Max 3 requests every 5 minutes per Email/IP.
-			// Prevents Email bombing and unnecessary costs from email providers.
-			r.With(customMiddleware.RateLimiter(store, cfg.RegisterInitLimit, cfg.RegisterInitWindow, emailExtractor)).Post("/register-init", authHandler.RegisterInit)
+			// Max 3 requests every 5 minutes per email.
+			// Prevents email bombing and unnecessary costs from email providers.
+			r.With(byEmail(cfg.RegisterInitLimit, cfg.RegisterInitWindow)).Post("/register-init", authHandler.RegisterInit)
 
-			// Max 5 attempts every 2 minutes per Email/IP.
+			// Max 5 attempts every 2 minutes per email.
 			// Blocks brute-force attacks where bots try to guess the 6-digit OTP code.
-			r.With(customMiddleware.RateLimiter(store, cfg.RegisterVerifyLimit, cfg.RegisterVerifyWindow, emailExtractor)).Post("/register-verify", authHandler.RegisterVerify)
+			r.With(byEmail(cfg.RegisterVerifyLimit, cfg.RegisterVerifyWindow)).Post("/register-verify", authHandler.RegisterVerify)
 
-			// Max 5 login attempts every 2 minutes per Email/IP.
-			// Protects the server from rapid-fire login requests and potential database stress.
-			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, emailExtractor)).Post("/login-challenge", authHandler.LoginChallenge)
+			// Max 5 login attempts every 2 minutes per email.
+			r.With(byEmail(cfg.LoginChallengeLimit, cfg.LoginChallengeWindow)).Post("/login-challenge", authHandler.LoginChallenge)
 
-			// Max 10 login attempts every 1 minute per Email/IP.
-			// Provides a bit more room for legitimate users but still stops automated login flooding.
-			r.With(customMiddleware.RateLimiter(store, cfg.LoginVerifyLimit, cfg.LoginVerifyWindow, emailExtractor)).Post("/login-verify-passkey", authHandler.LoginVerify)
+			// Max 10 login attempts every 1 minute per email.
+			r.With(byEmail(cfg.LoginVerifyLimit, cfg.LoginVerifyWindow)).Post("/login-verify-passkey", authHandler.LoginVerify)
 
-			// Max 10 token refreshes every 1 minute per Email/IP.
-			// Prevents abuse of the refresh endpoint which could lead to excessive token generation and database writes.
-			r.With(customMiddleware.RateLimiter(store, cfg.RefreshLimit, cfg.RefreshWindow, emailExtractor)).
-				Post("/refresh", authHandler.RefreshToken)
+			// Max 10 token refreshes every 1 minute per IP (body has no email).
+			r.With(byIP(cfg.RefreshLimit, cfg.RefreshWindow)).Post("/refresh", authHandler.RefreshToken)
 
 			// OAuth Routes — IP based rate limit
-			ipExtractor := func(r *http.Request) string {
-				return r.RemoteAddr
-			}
-
-			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, ipExtractor)).Get("/oauth/google/login", oauthHandler.Login)
-			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, ipExtractor)).Get("/oauth/google/callback", oauthHandler.Callback)
-			r.With(customMiddleware.RateLimiter(store, cfg.LoginChallengeLimit, cfg.LoginChallengeWindow, ipExtractor)).Post("/oauth/meta/quest", metaQuestHandler.Login)
+			r.With(byIP(cfg.LoginChallengeLimit, cfg.LoginChallengeWindow)).Get("/oauth/google/login", oauthHandler.Login)
+			r.With(byIP(cfg.LoginChallengeLimit, cfg.LoginChallengeWindow)).Get("/oauth/google/callback", oauthHandler.Callback)
+			r.With(byIP(cfg.LoginChallengeLimit, cfg.LoginChallengeWindow)).Post("/oauth/meta/quest", metaQuestHandler.Login)
 
 			// Protected Routes
 			r.Group(func(r chi.Router) {

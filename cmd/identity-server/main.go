@@ -30,6 +30,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	if cfg.DevMode {
+		logger.Warn("DEV_MODE is ON — mock Meta Quest login is enabled. NEVER run production like this.")
+	}
+
 	// 3. Startup Context for all initializations
 	startupCtx, cancelStartup := context.WithTimeout(context.Background(), cfg.StartupTimeout)
 	defer cancelStartup()

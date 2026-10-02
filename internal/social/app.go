@@ -89,7 +89,7 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 	})
 
 	r.With(
-		middleware.WSConnectRateLimiter(baseStore, cfg.WSConnectRateLimit, cfg.WSConnectRateWindow),
+		middleware.WSConnectRateLimiter(baseStore, cfg.WSConnectRateLimit, cfg.WSConnectRateWindow, cfg.TrustProxyHeaders),
 		middleware.RequireAuth(authSvc),
 	).Get("/ws", handler.ServeHTTP)
 
