@@ -109,6 +109,7 @@ type JoinQueueResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AlreadyQueued bool                   `protobuf:"varint,1,opt,name=already_queued,json=alreadyQueued,proto3" json:"already_queued,omitempty"`
 	QueueSize     int64                  `protobuf:"varint,2,opt,name=queue_size,json=queueSize,proto3" json:"queue_size,omitempty"`
+	Region        string                 `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -155,6 +156,13 @@ func (x *JoinQueueResponse) GetQueueSize() int64 {
 		return x.QueueSize
 	}
 	return 0
+}
+
+func (x *JoinQueueResponse) GetRegion() string {
+	if x != nil {
+		return x.Region
+	}
+	return ""
 }
 
 type LeaveQueueRequest struct {
@@ -465,11 +473,12 @@ const file_proto_matchmaker_proto_rawDesc = "" +
 	"\fskill_rating\x18\x03 \x01(\x01R\vskillRating\x12\x16\n" +
 	"\x06region\x18\x04 \x01(\tR\x06region\x12\x19\n" +
 	"\bparty_id\x18\x05 \x01(\tR\apartyId\x12(\n" +
-	"\x10party_member_ids\x18\x06 \x03(\tR\x0epartyMemberIds\"Y\n" +
+	"\x10party_member_ids\x18\x06 \x03(\tR\x0epartyMemberIds\"q\n" +
 	"\x11JoinQueueResponse\x12%\n" +
 	"\x0ealready_queued\x18\x01 \x01(\bR\ralreadyQueued\x12\x1d\n" +
 	"\n" +
-	"queue_size\x18\x02 \x01(\x03R\tqueueSize\"\x9d\x01\n" +
+	"queue_size\x18\x02 \x01(\x03R\tqueueSize\x12\x16\n" +
+	"\x06region\x18\x03 \x01(\tR\x06region\"\x9d\x01\n" +
 	"\x11LeaveQueueRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x16\n" +

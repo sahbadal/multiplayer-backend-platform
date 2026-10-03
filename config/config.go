@@ -101,6 +101,7 @@ type Config struct {
 	WSJSONMode              bool
 	MatchmakerProvider      string
 	MatchmakerDefaultRegion string
+	MatchmakerRegions       []string
 
 	// Matchmaker
 	MatchmakerModes       []string
@@ -222,6 +223,7 @@ func Load() (*Config, error) {
 		WSJSONMode:              getEnvBool("WS_JSON_MODE", false),
 		MatchmakerProvider:      getEnv("MATCHMAKER_PROVIDER", "local"),
 		MatchmakerDefaultRegion: getEnv("MATCHMAKER_DEFAULT_REGION", "local"),
+		MatchmakerRegions:       getEnvSlice("MATCHMAKER_REGIONS", []string{"local"}),
 
 		// Matchmaker
 		MatchmakerModes:       getEnvSlice("MATCHMAKER_MODES", []string{"casual", "ranked"}),

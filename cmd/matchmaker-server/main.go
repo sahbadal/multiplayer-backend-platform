@@ -39,10 +39,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	catalog, err := matchmaker.NewQueueCatalog(cfg.MatchmakerModes, cfg.MatchmakerRegions, cfg.MatchmakerDefaultRegion)
+	if err != nil {
+		logger.Error("invalid queue configuration", "err", err)
+		os.Exit(1)
+	}
+
 	if cfg.MatchmakerProvider == config.MatchmakerProviderEdgegap {
-		if err := matchmaker.ValidateEdgegapRegion(cfg.MatchmakerDefaultRegion); err != nil {
-			logger.Error("MATCHMAKER_DEFAULT_REGION is not a valid edgegap region", "err", err)
-			os.Exit(1)
+		for _, region := range catalog.Regions() {
+			if err := matchmaker.ValidateEdgegapRegion(region); err != nil {
+				logger.Error("MATCHMAKER_REGIONS contains a region Edgegap can't deploy to", "region", region, "err", err)
+				os.Exit(1)
+			}
 		}
 	}
 
@@ -93,7 +101,7 @@ func main() {
 
 	// 5. Wire service layer
 	matchSvc := matchmaker.NewMatchmakingService(matchStore, cfg, provisioner, s2sSvc)
-	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc, cfg.MatchmakerDefaultRegion)
+	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc, catalog)
 
 	// 6. TCP listener
 	lis, err := net.Listen("tcp", ":"+cfg.PortMatchmaker)
@@ -118,8 +126,10 @@ func main() {
 	jobCtx, cancelJobs := context.WithCancel(context.Background())
 	defer cancelJobs()
 
-	for _, mode := range cfg.MatchmakerModes {
-		go matchSvc.RunMatchLoop(jobCtx, mode, cfg.MatchmakerDefaultRegion)
+	for _, mode := range catalog.Modes() {
+		for _, region := range catalog.Regions() {
+			go matchSvc.RunMatchLoop(jobCtx, mode, region)
+		}
 	}
 
 	// 9. Start serving

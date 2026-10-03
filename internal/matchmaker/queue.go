@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -95,32 +96,33 @@ func (m *MatchmakingService) LeaveQueue(ctx context.Context, userID, mode, regio
 	return m.store.ZRem(ctx, KeyMatchQueue(mode, region), member)
 }
 
-// LeaveAllQueues removes a player from every known mode's queue.
-func (m *MatchmakingService) LeaveAllQueues(ctx context.Context, userID, region string) int {
+// LeaveAllQueues removes the user from every (mode, region) queue.
+func (m *MatchmakingService) LeaveAllQueues(ctx context.Context, userID string, modes, regions []string) int {
 	left := 0
-	for _, mode := range m.cfg.MatchmakerModes {
-		// scan the queue and remove any entry that contains this userID
-		entries, err := m.store.ZRangeWithScores(ctx, KeyMatchQueue(mode, region))
-		if err != nil {
-			slog.WarnContext(ctx, "failed to scan queue on disconnect",
-				"userID", userID, "mode", mode, "err", err)
-			continue
-		}
+	for _, mode := range modes {
+		for _, region := range regions {
+			key := KeyMatchQueue(mode, region)
 
-		for _, e := range entries {
-			qe, err := ParseQueueEntry(e.Member)
+			entries, err := m.store.ZRangeWithScores(ctx, key)
 			if err != nil {
+				slog.WarnContext(ctx, "failed to scan queue on disconnect",
+					"userID", userID, "mode", mode, "region", region, "err", err)
 				continue
 			}
-			for _, pid := range qe.PlayerIDs {
-				if pid == userID {
-					if err := m.store.ZRem(ctx, KeyMatchQueue(mode, region), e.Member); err != nil {
-						slog.WarnContext(ctx, "failed to remove entry on disconnect",
-							"userID", userID, "mode", mode, "err", err)
-					} else {
-						left++
-					}
-					break
+
+			for _, e := range entries {
+				qe, err := ParseQueueEntry(e.Member)
+				if err != nil {
+					continue
+				}
+				if !slices.Contains(qe.PlayerIDs, userID) {
+					continue
+				}
+				if err := m.store.ZRem(ctx, key, e.Member); err != nil {
+					slog.WarnContext(ctx, "failed to remove entry on disconnect",
+						"userID", userID, "mode", mode, "region", region, "err", err)
+				} else {
+					left++
 				}
 			}
 		}

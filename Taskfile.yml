@@ -141,4 +141,4 @@ tasks:
   smoke:
     desc: "Run local end-to-end smoke test (services must be running)"
     cmds:
-    - go run ./cmd/smoke-test
+    - go run ./cmd/smoke-test {{.CLI_ARGS}}

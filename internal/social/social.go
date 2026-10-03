@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type SocialHandler struct {
@@ -247,10 +249,6 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		return
 	}
 
-	if payload.Region == "" {
-		payload.Region = "local"
-	}
-
 	partyID, err := s.repo.GetUserCurrentParty(ctx, client.UserID)
 	if err != nil {
 		slog.ErrorContext(ctx, "get current party failed", "userID", client.UserID, "err", err)
@@ -294,8 +292,12 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		targetUserIDs = members
 	}
 
-	alreadyQueued, queueSize, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating, partyID, targetUserIDs)
+	alreadyQueued, queueSize, region, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating, partyID, targetUserIDs)
 	if err != nil {
+		if status.Code(err) == codes.InvalidArgument {
+			client.SendError("invalid mode or region")
+			return
+		}
 		slog.ErrorContext(ctx, "match queue join failed", "userID", client.UserID, "err", err)
 		client.SendError("failed to join matchmaking queue")
 		return
@@ -319,7 +321,7 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 
 	client.Send(NewOutgoing(EventMatchQueued, MatchQueuedEvent{
 		Mode:          payload.Mode,
-		Region:        payload.Region,
+		Region:        region,
 		AlreadyQueued: alreadyQueued,
 		QueueSize:     queueSize,
 	}))
@@ -343,10 +345,6 @@ func (s *SocialHandler) HandleMatchQueueLeave(ctx context.Context, client *Clien
 	if exists && session.Status == PresenceStatusPlaying {
 		client.SendError("match already found, cannot leave queue")
 		return
-	}
-
-	if payload.Region == "" {
-		payload.Region = "local"
 	}
 
 	partyID, err := s.repo.GetUserCurrentParty(ctx, client.UserID)

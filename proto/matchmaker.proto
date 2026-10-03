@@ -23,6 +23,7 @@ message JoinQueueRequest {
 message JoinQueueResponse {
   bool   already_queued = 1;
   int64  queue_size      = 2;
+  string region          = 3;
 }
 
 message LeaveQueueRequest {

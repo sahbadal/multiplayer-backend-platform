@@ -49,7 +49,7 @@ func s2sCtx(matchID string) context.Context {
 
 func TestGRPCEndMatch_MissingS2SMatchID_Unauthenticated(t *testing.T) {
 	store := newFakeStore()
-	server := NewGRPCServer(testService(store, &fakeProvisioner{}), "local")
+	server := NewGRPCServer(testService(store, &fakeProvisioner{}), testCatalog(t))
 
 	_, err := server.EndMatch(context.Background(), &pb.EndMatchRequest{MatchId: endMatchTestID})
 	if status.Code(err) != codes.Unauthenticated {
@@ -61,7 +61,7 @@ func TestGRPCEndMatch_MatchIDMismatch_PermissionDenied(t *testing.T) {
 	store := newFakeStore()
 	seedEndMatchServer(t, store)
 	prov := &fakeProvisioner{}
-	server := NewGRPCServer(testService(store, prov), "local")
+	server := NewGRPCServer(testService(store, prov), testCatalog(t))
 
 	_, err := server.EndMatch(s2sCtx("other-match"), &pb.EndMatchRequest{MatchId: endMatchTestID})
 	if status.Code(err) != codes.PermissionDenied {
@@ -77,7 +77,7 @@ func TestGRPCEndMatch_MatchIDMismatch_PermissionDenied(t *testing.T) {
 
 func TestGRPCEndMatch_AlreadyRemoved_Idempotent(t *testing.T) {
 	store := newFakeStore() // nothing seeded
-	server := NewGRPCServer(testService(store, &fakeProvisioner{}), "local")
+	server := NewGRPCServer(testService(store, &fakeProvisioner{}), testCatalog(t))
 
 	resp, err := server.EndMatch(s2sCtx(endMatchTestID), &pb.EndMatchRequest{MatchId: endMatchTestID})
 	if err != nil {
@@ -92,7 +92,7 @@ func TestGRPCEndMatch_HappyPath_DeprovisionsAndDeletes(t *testing.T) {
 	store := newFakeStore()
 	seedEndMatchServer(t, store)
 	prov := &fakeProvisioner{}
-	server := NewGRPCServer(testService(store, prov), "local")
+	server := NewGRPCServer(testService(store, prov), testCatalog(t))
 
 	resp, err := server.EndMatch(s2sCtx(endMatchTestID), &pb.EndMatchRequest{MatchId: endMatchTestID})
 	if err != nil {
@@ -112,7 +112,7 @@ func TestGRPCEndMatch_HappyPath_DeprovisionsAndDeletes(t *testing.T) {
 func TestGRPCEndMatch_DeprovisionFails_Internal_KeepsRecord(t *testing.T) {
 	store := newFakeStore()
 	seedEndMatchServer(t, store)
-	server := NewGRPCServer(testService(store, &fakeProvisioner{fail: true}), "local")
+	server := NewGRPCServer(testService(store, &fakeProvisioner{fail: true}), testCatalog(t))
 
 	_, err := server.EndMatch(s2sCtx(endMatchTestID), &pb.EndMatchRequest{MatchId: endMatchTestID})
 	if status.Code(err) != codes.Internal {

@@ -36,7 +36,7 @@ func NewMatchmakerClient(cfg *config.Config) (*MatchmakerClient, error) {
 	}, nil
 }
 
-func (m *MatchmakerClient) JoinQueue(ctx context.Context, userID, mode, region string, skillRating float64, partyID string, partyMemberIDs []string) (bool, int64, error) {
+func (m *MatchmakerClient) JoinQueue(ctx context.Context, userID, mode, region string, skillRating float64, partyID string, partyMemberIDs []string) (bool, int64, string, error) {
 	callCtx, cancel := context.WithTimeout(ctx, m.timeout)
 	defer cancel()
 
@@ -49,10 +49,10 @@ func (m *MatchmakerClient) JoinQueue(ctx context.Context, userID, mode, region s
 		PartyMemberIds: partyMemberIDs,
 	})
 	if err != nil {
-		return false, 0, err
+		return false, 0, "", err
 	}
 
-	return res.AlreadyQueued, res.QueueSize, nil
+	return res.AlreadyQueued, res.QueueSize, res.Region, nil
 }
 
 func (m *MatchmakerClient) LeaveQueue(ctx context.Context, userID, mode, region string, partyID string, partyMemberIDs []string) error {

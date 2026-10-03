@@ -13,44 +13,52 @@ import (
 
 type GRPCServer struct {
 	pb.UnimplementedMatchmakerServiceServer
-	svc           *MatchmakingService
-	defaultRegion string
+	svc     *MatchmakingService
+	catalog *QueueCatalog
 }
 
-func NewGRPCServer(svc *MatchmakingService, defaultRegion string) *GRPCServer {
-	return &GRPCServer{svc: svc, defaultRegion: defaultRegion}
+func NewGRPCServer(svc *MatchmakingService, catalog *QueueCatalog) *GRPCServer {
+	return &GRPCServer{svc: svc, catalog: catalog}
 }
 
 func (g *GRPCServer) JoinQueue(ctx context.Context, req *pb.JoinQueueRequest) (*pb.JoinQueueResponse, error) {
-	region := req.Region
-	if region == "" {
-		region = g.defaultRegion
-	}
-	alreadyQueued, size, err := g.svc.JoinQueue(ctx, req.UserId, req.Mode, region, req.SkillRating, req.PartyId, req.PartyMemberIds)
+	mode, region, err := g.catalog.Resolve(req.Mode, req.Region)
 	if err != nil {
-		return nil, err
+		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
+
+	alreadyQueued, size, err := g.svc.JoinQueue(ctx, req.UserId, mode, region, req.SkillRating, req.PartyId, req.PartyMemberIds)
+	if err != nil {
+		slog.ErrorContext(ctx, "join queue failed", "userID", req.UserId, "mode", mode, "region", region, "err", err)
+		return nil, status.Error(codes.Internal, "failed to join queue")
+	}
+
 	return &pb.JoinQueueResponse{
 		AlreadyQueued: alreadyQueued,
 		QueueSize:     size,
+		Region:        region,
 	}, nil
 }
 
 func (g *GRPCServer) LeaveQueue(ctx context.Context, req *pb.LeaveQueueRequest) (*pb.LeaveQueueResponse, error) {
-	region := req.Region
-	if region == "" {
-		region = g.defaultRegion
+	mode, region, err := g.catalog.Resolve(req.Mode, req.Region)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	if err := g.svc.LeaveQueue(ctx, req.UserId, req.Mode, region, req.PartyId, req.PartyMemberIds); err != nil {
-		return nil, err
+
+	if err := g.svc.LeaveQueue(ctx, req.UserId, mode, region, req.PartyId, req.PartyMemberIds); err != nil {
+		slog.ErrorContext(ctx, "leave queue failed", "userID", req.UserId, "mode", mode, "region", region, "err", err)
+		return nil, status.Error(codes.Internal, "failed to leave queue")
 	}
+
 	return &pb.LeaveQueueResponse{
 		Removed: true,
 	}, nil
 }
 
+// LeaveAllQueues removes the user from every configured (mode, region) queue.
 func (g *GRPCServer) LeaveAllQueues(ctx context.Context, req *pb.LeaveAllQueuesRequest) (*pb.LeaveAllQueuesResponse, error) {
-	left := g.svc.LeaveAllQueues(ctx, req.UserId, g.defaultRegion)
+	left := g.svc.LeaveAllQueues(ctx, req.UserId, g.catalog.Modes(), g.catalog.Regions())
 	return &pb.LeaveAllQueuesResponse{
 		QueuesLeft: int32(left),
 	}, nil
@@ -77,7 +85,7 @@ func (g *GRPCServer) EndMatch(ctx context.Context, req *pb.EndMatchRequest) (*pb
 		}
 
 		slog.ErrorContext(ctx, "failed to end match", "matchID", req.MatchId, "err", err)
-		return nil, status.Errorf(codes.Internal, "failed to end match: %v", err)
+		return nil, status.Error(codes.Internal, "failed to end match")
 	}
 
 	return &pb.EndMatchResponse{Removed: true}, nil
