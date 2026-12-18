@@ -56,6 +56,7 @@ func main() {
 	mode := flag.String("mode", "casual", "game mode to queue for")
 	region := flag.String("region", "local", "region to queue in")
 	timeout := flag.Duration("timeout", 60*time.Second, "overall timeout")
+	gameServer := flag.Bool("game-server", false, "let the local dummy game server end the match (LOCAL_GAME_SERVER_BIN set)")
 	flag.Parse()
 
 	cfg, err := config.Load()
@@ -134,55 +135,75 @@ func main() {
 	}
 	ok("key exists: " + serverKey)
 
-	// 7. EndMatch checks
-	step(7, "EndMatch (s2s auth)")
-	conn, err := grpc.NewClient(matchmakerAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		fail("grpc dial", err)
+	if *gameServer {
+		step(7, "game server plays the match and calls EndMatch itself")
+		ok("skipping manual EndMatch checks")
+	} else {
+
+		// 7. EndMatch checks
+		step(7, "EndMatch (s2s auth)")
+		conn, err := grpc.NewClient(matchmakerAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			fail("grpc dial", err)
+		}
+		defer conn.Close()
+		client := pb.NewMatchmakerServiceClient(conn)
+
+		// 7a. no token → Unauthenticated
+		_, err = client.EndMatch(ctx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+		expectCode("EndMatch without token", err, codes.Unauthenticated)
+
+		// 7b. a player's join ticket must NOT work as a game-server token
+		ticketCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+foundA.JoinTicket)
+		_, err = client.EndMatch(ticketCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+		expectCode("EndMatch with player join ticket", err, codes.Unauthenticated)
+
+		// From here on we act as the game server: in production the server receives
+		// its S2S token via the S2S_TOKEN env var from the provisioner. Here we mint
+		// one with the same key, because clients no longer receive it.
+		s2sToken, err := s2s.Issue(foundA.MatchID)
+		if err != nil {
+			fail("mint s2s token", err)
+		}
+		authCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+s2sToken)
+
+		// 7c. valid token, different match id → PermissionDenied
+		_, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: "00000000-0000-0000-0000-000000000000"})
+		expectCode("EndMatch with mismatched match_id", err, codes.PermissionDenied)
+
+		// 7d. happy path
+		resp, err := client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+		if err != nil || !resp.Removed {
+			fail("EndMatch", fmt.Errorf("expected removed=true, got resp=%v err=%v", resp, err))
+		}
+		ok("EndMatch removed=true")
+
+		if n := mustExists(ctx, vk, serverKey); n != 0 {
+			fail("valkey", fmt.Errorf("expected key %s to be deleted", serverKey))
+		}
+		ok("active server key deleted")
+
+		// 7e. idempotent second call
+		resp, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
+		if err != nil || !resp.Removed {
+			fail("EndMatch (repeat)", fmt.Errorf("expected idempotent removed=true, got resp=%v err=%v", resp, err))
+		}
+		ok("second EndMatch is idempotent")
+
 	}
-	defer conn.Close()
-	client := pb.NewMatchmakerServiceClient(conn)
 
-	// 7a. no token → Unauthenticated
-	_, err = client.EndMatch(ctx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
-	expectCode("EndMatch without token", err, codes.Unauthenticated)
-
-	// 7b. a player's join ticket must NOT work as a game-server token
-	ticketCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+foundA.JoinTicket)
-	_, err = client.EndMatch(ticketCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
-	expectCode("EndMatch with player join ticket", err, codes.Unauthenticated)
-
-	// From here on we act as the game server: in production the server receives
-	// its S2S token via the S2S_TOKEN env var from the provisioner. Here we mint
-	// one with the same key, because clients no longer receive it.
-	s2sToken, err := s2s.Issue(foundA.MatchID)
-	if err != nil {
-		fail("mint s2s token", err)
+	// 8. Post-match state reset
+	step(8, "match.ended → players back online")
+	for _, p := range []*player{a, b} {
+		mustWaitMatchEnded(ctx, p, foundA.MatchID)
 	}
-	authCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+s2sToken)
 
-	// 7c. valid token, different match id → PermissionDenied
-	_, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: "00000000-0000-0000-0000-000000000000"})
-	expectCode("EndMatch with mismatched match_id", err, codes.PermissionDenied)
-
-	// 7d. happy path
-	resp, err := client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
-	if err != nil || !resp.Removed {
-		fail("EndMatch", fmt.Errorf("expected removed=true, got resp=%v err=%v", resp, err))
+	if *gameServer {
+		if n := mustExists(ctx, vk, serverKey); n != 0 {
+			fail("valkey", fmt.Errorf("expected key %s to be deleted by EndMatch", serverKey))
+		}
+		ok("game server ended the match and its record is gone")
 	}
-	ok("EndMatch removed=true")
-
-	if n := mustExists(ctx, vk, serverKey); n != 0 {
-		fail("valkey", fmt.Errorf("expected key %s to be deleted", serverKey))
-	}
-	ok("active server key deleted")
-
-	// 7e. idempotent second call
-	resp, err = client.EndMatch(authCtx, &pb.EndMatchRequest{MatchId: foundA.MatchID})
-	if err != nil || !resp.Removed {
-		fail("EndMatch (repeat)", fmt.Errorf("expected idempotent removed=true, got resp=%v err=%v", resp, err))
-	}
-	ok("second EndMatch is idempotent")
 
 	fmt.Println("\n✅ SMOKE TEST PASSED")
 }
@@ -349,4 +370,48 @@ func mustVerifyTicket(s2s *middleware.S2STokenService, name string, mf matchFoun
 
 	ok(fmt.Sprintf("%s ticket valid (user=%s)", name, userID))
 	return userID
+}
+
+// mustWaitMatchEnded waits for match.ended and checks that the player's
+// presence went back to "online" before it.
+func mustWaitMatchEnded(ctx context.Context, p *player, matchID string) {
+	backOnline := false
+	for {
+		select {
+		case <-ctx.Done():
+			fail("match.ended for "+p.name, errors.New("timed out — is the matchmaker publishing match.ended?"))
+		case msg, open := <-p.incoming:
+			if !open {
+				fail("match.ended for "+p.name, errors.New("websocket closed by server"))
+			}
+			switch msg.Type {
+			case "presence.status.updated":
+				var ev struct {
+					Status string `json:"status"`
+				}
+				if json.Unmarshal(msg.Payload, &ev) == nil && ev.Status == "online" {
+					backOnline = true
+				}
+			case "match.ended":
+				var ev struct {
+					MatchID string `json:"matchId"`
+				}
+				if err := json.Unmarshal(msg.Payload, &ev); err != nil {
+					fail("match.ended decode", err)
+				}
+				if ev.MatchID != matchID {
+					fail("match.ended for "+p.name, fmt.Errorf("wrong matchId %s, want %s", ev.MatchID, matchID))
+				}
+				if !backOnline {
+					fail("presence for "+p.name, errors.New("match.ended arrived but presence never went back to online"))
+				}
+				ok(p.name + " is online again and received match.ended")
+				return
+			case "error":
+				fail("server error for "+p.name, errors.New(string(msg.Payload)))
+			default:
+				fmt.Printf("    · %s received %s\n", p.name, msg.Type)
+			}
+		}
+	}
 }

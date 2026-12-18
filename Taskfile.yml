@@ -10,12 +10,22 @@ tasks:
   down:
     desc: "Stop and remove containers"
     cmds:
-    - docker compose down
+    - docker compose --profile app down
 
   down-v:
     desc: "Stop and remove containers with volumes"
     cmds:
-    - docker compose down -v
+    - docker compose --profile app down -v
+
+  stack:
+    desc: "Build and start the full stack in Docker (infra + all services)"
+    cmds:
+    - docker compose --profile app up -d --build
+
+  stack-logs:
+    desc: "Follow logs of the full stack"
+    cmds:
+    - docker compose --profile app logs -f
 
   # logs
   logs:
@@ -137,6 +147,11 @@ tasks:
     desc: "Run DB-Sync_Worker server"
     cmds:
     - go run cmd/db-sync-worker/main.go
+
+  build-game-server:
+    desc: "Build the dummy game server used by the local provisioner"
+    cmds:
+    - go build -o bin/ ./cmd/dummy-game-server
 
   smoke:
     desc: "Run local end-to-end smoke test (services must be running)"

@@ -77,12 +77,17 @@ func main() {
 		grpc.ChainUnaryInterceptor(
 			middleware.GRPCRecovery(),
 			middleware.GRPCLogger(),
-			middleware.GRPCRateLimiter(store, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
+			// rewards come only from validated match results, never from players
+			middleware.GRPCDenyMethods("/profile.ProfileService/GrantReward"),
 			middleware.GRPCAuthInterceptor(profileSvc),
+			// after auth → limited per user, not per IP
+			middleware.GRPCRateLimiter(store, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
 		),
 	)
 	pb.RegisterProfileServiceServer(s, grpcServerImpl)
-	reflection.Register(s) // enable grpcurl / Evans in dev
+	if cfg.DevMode {
+		reflection.Register(s)
+	}
 
 	// 10. Start serving
 	go func() {

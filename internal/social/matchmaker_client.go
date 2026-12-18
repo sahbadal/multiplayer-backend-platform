@@ -7,6 +7,7 @@ import (
 
 	config "github.com/sahbadal/multiplayer-backend-platform/config"
 	pb "github.com/sahbadal/multiplayer-backend-platform/pb/matchmaker"
+	"github.com/sahbadal/multiplayer-backend-platform/pkg/middleware"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -19,11 +20,15 @@ type MatchmakerClient struct {
 }
 
 func NewMatchmakerClient(cfg *config.Config) (*MatchmakerClient, error) {
-	addr := cfg.MatchmakerGRPCAddr
+	tokens, err := middleware.NewServiceTokenService(cfg.ServicePasetoKey, cfg.ServiceTokenTTL)
+	if err != nil {
+		return nil, fmt.Errorf("matchmaker service token: %w", err)
+	}
 
 	conn, err := grpc.NewClient(
-		addr,
+		cfg.MatchmakerGRPCAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithPerRPCCredentials(middleware.NewServiceCredentials(tokens, middleware.ServiceSocial)),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("connect matchmaker: %w", err)

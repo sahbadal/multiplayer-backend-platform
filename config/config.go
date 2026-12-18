@@ -104,24 +104,30 @@ type Config struct {
 	MatchmakerRegions       []string
 
 	// Matchmaker
-	MatchmakerModes       []string
-	MatchmakerGRPCAddr    string
-	ProfileGRPCAddr       string
-	MatchCheckInterval    time.Duration
-	MatchProvisionTimeout time.Duration
-	PlayersPerMatch       int
-	MaxSkillDiff          int
-	EdgegapAPIKey         string
-	EdgegapAppName        string
-	EdgegapVersionName    string
-	S2SPasetoKey          string
-	S2STokenTTL           time.Duration
-	ActiveGameServerTTL   time.Duration
-	JoinTicketTTL         time.Duration
-	MatchMaxXP            int
-	MatchMaxCoins         int
-	MatchMaxQuests        int
-	MatchMaxLootQuantity  int
+	MatchmakerModes        []string
+	MatchmakerGRPCAddr     string
+	ProfileGRPCAddr        string
+	PersistenceGRPCAddr    string
+	MatchCheckInterval     time.Duration
+	MatchProvisionTimeout  time.Duration
+	PlayersPerMatch        int
+	MaxSkillDiff           int
+	MatchSkillWindowGrowth int
+	MatchSkillWindowMax    int
+	EdgegapAPIKey          string
+	EdgegapAppName         string
+	EdgegapVersionName     string
+	LocalGameServerBin     string
+	S2SPasetoKey           string
+	S2STokenTTL            time.Duration
+	ServicePasetoKey       string
+	ServiceTokenTTL        time.Duration
+	ActiveGameServerTTL    time.Duration
+	JoinTicketTTL          time.Duration
+	MatchMaxXP             int
+	MatchMaxCoins          int
+	MatchMaxQuests         int
+	MatchMaxLootQuantity   int
 
 	// AWS Configuration
 	AWSRegion               string
@@ -226,24 +232,30 @@ func Load() (*Config, error) {
 		MatchmakerRegions:       getEnvSlice("MATCHMAKER_REGIONS", []string{"local"}),
 
 		// Matchmaker
-		MatchmakerModes:       getEnvSlice("MATCHMAKER_MODES", []string{"casual", "ranked"}),
-		MatchmakerGRPCAddr:    getEnv("MATCHMAKER_GRPC_ADDR", "localhost:8083"),
-		ProfileGRPCAddr:       getEnv("PROFILE_GRPC_ADDR", "localhost:8081"),
-		MatchCheckInterval:    getEnvDuration("MATCH_CHECK_INTERVAL", 5*time.Second),
-		MatchProvisionTimeout: getEnvDuration("MATCH_PROVISION_TIMEOUT", 30*time.Second),
-		PlayersPerMatch:       getEnvIntStd("PLAYERS_PER_MATCH", 2),
-		MaxSkillDiff:          getEnvIntStd("MAX_SKILL_DIFF", 300),
-		EdgegapAPIKey:         getEnv("EDGEGAP_API_KEY", ""),
-		EdgegapAppName:        getEnv("EDGEGAP_APP_NAME", ""),
-		EdgegapVersionName:    getEnv("EDGEGAP_VERSION_NAME", ""),
-		S2SPasetoKey:          getEnv("S2S_PASETO_KEY", ""),
-		S2STokenTTL:           getEnvDuration("S2S_TOKEN_TTL", 6*time.Hour),
-		ActiveGameServerTTL:   getEnvDuration("ACTIVE_GAME_SERVER_TTL", 6*time.Hour),
-		JoinTicketTTL:         getEnvDuration("JOIN_TICKET_TTL", 5*time.Minute),
-		MatchMaxXP:            getEnvIntStd("MATCH_MAX_XP", 5000),
-		MatchMaxCoins:         getEnvIntStd("MATCH_MAX_COINS", 2000),
-		MatchMaxQuests:        getEnvIntStd("MATCH_MAX_QUESTS", 20),
-		MatchMaxLootQuantity:  getEnvIntStd("MATCH_MAX_LOOT_QUANTITY", 10),
+		MatchmakerModes:        getEnvSlice("MATCHMAKER_MODES", []string{"casual", "ranked"}),
+		MatchmakerGRPCAddr:     getEnv("MATCHMAKER_GRPC_ADDR", "localhost:8083"),
+		ProfileGRPCAddr:        getEnv("PROFILE_GRPC_ADDR", "localhost:8081"),
+		PersistenceGRPCAddr:    getEnv("PERSISTENCE_GRPC_ADDR", "localhost:8084"),
+		MatchCheckInterval:     getEnvDuration("MATCH_CHECK_INTERVAL", 5*time.Second),
+		MatchProvisionTimeout:  getEnvDuration("MATCH_PROVISION_TIMEOUT", 30*time.Second),
+		PlayersPerMatch:        getEnvIntStd("PLAYERS_PER_MATCH", 2),
+		MaxSkillDiff:           getEnvIntStd("MAX_SKILL_DIFF", 300),
+		MatchSkillWindowGrowth: getEnvIntStd("MATCH_SKILL_WINDOW_GROWTH", 10),
+		MatchSkillWindowMax:    getEnvIntStd("MATCH_SKILL_WINDOW_MAX", 1000),
+		EdgegapAPIKey:          getEnv("EDGEGAP_API_KEY", ""),
+		EdgegapAppName:         getEnv("EDGEGAP_APP_NAME", ""),
+		EdgegapVersionName:     getEnv("EDGEGAP_VERSION_NAME", ""),
+		LocalGameServerBin:     getEnv("LOCAL_GAME_SERVER_BIN", ""),
+		S2SPasetoKey:           getEnv("S2S_PASETO_KEY", ""),
+		S2STokenTTL:            getEnvDuration("S2S_TOKEN_TTL", 6*time.Hour),
+		ServicePasetoKey:       getEnv("SERVICE_PASETO_KEY", ""),
+		ServiceTokenTTL:        getEnvDuration("SERVICE_TOKEN_TTL", 15*time.Minute),
+		ActiveGameServerTTL:    getEnvDuration("ACTIVE_GAME_SERVER_TTL", 6*time.Hour),
+		JoinTicketTTL:          getEnvDuration("JOIN_TICKET_TTL", 5*time.Minute),
+		MatchMaxXP:             getEnvIntStd("MATCH_MAX_XP", 5000),
+		MatchMaxCoins:          getEnvIntStd("MATCH_MAX_COINS", 2000),
+		MatchMaxQuests:         getEnvIntStd("MATCH_MAX_QUESTS", 20),
+		MatchMaxLootQuantity:   getEnvIntStd("MATCH_MAX_LOOT_QUANTITY", 10),
 
 		// AWS Configuration
 		AWSRegion:               getEnv("AWS_REGION", "ap-south-1"),
@@ -273,6 +285,13 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("S2S_PASETO_KEY must be a 64-character hex string (32 bytes)")
 	}
 
+	if len(cfg.ServicePasetoKey) != 64 {
+		return nil, fmt.Errorf("SERVICE_PASETO_KEY must be a 64-character hex string (32 bytes)")
+	}
+	if cfg.ServicePasetoKey == cfg.S2SPasetoKey {
+		return nil, fmt.Errorf("SERVICE_PASETO_KEY must be different from S2S_PASETO_KEY")
+	}
+
 	if cfg.S2STokenTTL < cfg.ActiveGameServerTTL {
 		return nil, fmt.Errorf("S2S_TOKEN_TTL (%s) must be >= ACTIVE_GAME_SERVER_TTL (%s)",
 			cfg.S2STokenTTL, cfg.ActiveGameServerTTL)
@@ -280,6 +299,14 @@ func Load() (*Config, error) {
 
 	if cfg.JoinTicketTTL <= 0 {
 		return nil, fmt.Errorf("JOIN_TICKET_TTL must be positive")
+	}
+
+	if cfg.MatchSkillWindowGrowth < 0 {
+		return nil, fmt.Errorf("MATCH_SKILL_WINDOW_GROWTH must be >= 0")
+	}
+	if cfg.MatchSkillWindowMax > 0 && cfg.MatchSkillWindowMax < cfg.MaxSkillDiff {
+		return nil, fmt.Errorf("MATCH_SKILL_WINDOW_MAX (%d) must be >= MAX_SKILL_DIFF (%d)",
+			cfg.MatchSkillWindowMax, cfg.MaxSkillDiff)
 	}
 
 	if cfg.MatchMaxXP <= 0 || cfg.MatchMaxCoins <= 0 || cfg.MatchMaxQuests <= 0 || cfg.MatchMaxLootQuantity <= 0 {

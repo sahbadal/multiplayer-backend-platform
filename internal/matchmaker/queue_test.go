@@ -51,6 +51,17 @@ func (f *fakeStore) ZRem(ctx context.Context, key string, members ...string) err
 	return nil
 }
 
+func (f *fakeStore) ZRemCount(ctx context.Context, key string, members ...string) (int64, error) {
+	var removed int64
+	for _, m := range members {
+		if _, ok := f.zsets[key][m]; ok {
+			delete(f.zsets[key], m)
+			removed++
+		}
+	}
+	return removed, nil
+}
+
 func (f *fakeStore) ZRangeWithScores(ctx context.Context, key string) ([]valkey.ZScore, error) {
 	var out []valkey.ZScore
 	for member, score := range f.zsets[key] {

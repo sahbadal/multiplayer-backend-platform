@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchmaking demo · multiplayer backend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1f5;
+    --panel: #ffffff;
+    --ink: #1c2430;
+    --muted: #5d6878;
+    --line: #c9d1dc;
+    --a: #0e7c86;
+    --b: #8a3b8f;
+    --match: #b57900;
+    --error: #b3261e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #151a21;
+      --panel: #1d242d;
+      --ink: #e6ebf1;
+      --muted: #9aa6b5;
+      --line: #344050;
+      --a: #39b3bd;
+      --b: #c97fce;
+      --match: #f0b43c;
+      --error: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 15px/1.5 "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 40px; }
+
+  header { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; }
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 4.4vw, 48px);
+    font-weight: 800;
+    font-stretch: 70%;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .intro { margin: 8px 0 0; color: var(--muted); max-width: 60ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select {
+    font: inherit; color: var(--ink); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0;
+  }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: 8px 14px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  }
+  button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  :is(button, input, select):focus-visible { outline: 3px solid var(--match); outline-offset: 2px; }
+
+  .arena {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: 1fr minmax(220px, 300px) 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .player {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 6px solid var(--accent);
+    border-radius: 4px 4px 10px 10px;
+    padding: 16px;
+    min-width: 0;
+  }
+  .player[data-seat="a"] { --accent: var(--a); }
+  .player[data-seat="b"] { --accent: var(--b); }
+  .seat-head { display: flex; gap: 10px; align-items: end; }
+  .seat-head label { flex: 1; }
+  .state {
+    margin: 14px 0 10px;
+    font-size: clamp(34px, 4vw, 52px);
+    font-weight: 800;
+    font-stretch: 62%;
+    line-height: .95;
+    color: var(--accent);
+  }
+  .state small { display: block; font-size: 14px; font-weight: 400; font-stretch: 100%; color: var(--muted); margin-top: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .log {
+    margin: 14px 0 0; padding: 0; list-style: none;
+    height: 260px; overflow-y: auto;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .log li { padding: 6px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 64px 1fr; gap: 8px; }
+  .log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .log .err { color: var(--error); }
+
+  .match {
+    border: 2px dashed var(--line);
+    border-radius: 10px;
+    padding: 18px 16px;
+    text-align: center;
+    min-height: 220px;
+    display: grid; align-content: center; gap: 10px;
+    position: sticky; top: 16px;
+  }
+  .match.live { border-style: solid; border-color: var(--match); }
+  .match h2 { margin: 0; font-size: 28px; font-weight: 800; font-stretch: 70%; line-height: 1; }
+  .match.live h2 { color: var(--match); }
+  .match p { margin: 0; color: var(--muted); }
+  .match dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; text-align: left; font-size: 13px; }
+  .match dt { color: var(--muted); }
+  .match dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .clock { font-size: 44px; font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+
+  .hint { margin-top: 22px; color: var(--muted); font-size: 13px; max-width: 80ch; }
+  code { font-size: 12.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+  @media (max-width: 860px) {
+    .arena { grid-template-columns: 1fr; }
+    .match { position: static; order: -1; min-height: 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .match.live { animation: pulse 1.6s ease-in-out 2; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--match) 25%, transparent); } }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Two players, one match</h1>
+      <p class="intro">Log both players in, put them in the queue and watch the backend match them, start a game server, save the result and bring them back online.</p>
+    </div>
+    <div class="controls">
+      <label>Identity API <input id="identity" size="22"></label>
+      <label>Mode
+        <select id="mode"><option>casual</option><option>ranked</option></select>
+      </label>
+      <label>Region <input id="region" value="local" size="8"></label>
+      <button class="primary" id="runAll">Play a match</button>
+    </div>
+  </header>
+
+  <section class="arena">
+    <article class="player" data-seat="a"></article>
+    <aside class="match" id="match" aria-live="polite">
+      <h2>No match yet</h2>
+      <p>Queue both players to start one.</p>
+    </aside>
+    <article class="player" data-seat="b"></article>
+  </section>
+
+  <p class="hint">Runs against the services on this machine with <code>DEV_MODE=true</code> (mock Meta Quest login). If login fails, add <code id="origin"></code> to <code>ALLOWED_ORIGINS</code>.</p>
+</main>
+
+<template id="seat">
+  <div class="seat-head">
+    <label>Player name <input class="name" maxlength="32"></label>
+    <button class="login">Log in</button>
+  </div>
+  <div class="state">Offline<small>Not logged in</small></div>
+  <div class="actions">
+    <button class="connect" disabled>Connect</button>
+    <button class="join" disabled>Join queue</button>
+    <button class="leave" disabled>Leave queue</button>
+    <button class="disconnect" disabled>Disconnect</button>
+  </div>
+  <ol class="log" aria-label="Events"></ol>
+</template>
+
+<script>
+const DEV_NONCE = "mock_development_nonce";
+const $ = (sel, root = document) => root.querySelector(sel);
+
+$("#identity").value = `${location.protocol}//${location.hostname}:8080`;
+$("#origin").textContent = location.origin;
+
+const STATES = {
+  offline: ["Offline", "Not logged in"],
+  ready:   ["Ready", "Logged in, not connected"],
+  online:  ["Online", "Connected to the social server"],
+  queued:  ["In queue", "Waiting for an opponent"],
+  playing: ["Playing", "Game server is running the match"],
+};
+
+class Seat {
+  constructor(el, defaultName) {
+    this.el = el;
+    el.append($("#seat").content.cloneNode(true));
+    this.ui = {
+      name: $(".name", el), login: $(".login", el), state: $(".state", el),
+      connect: $(".connect", el), join: $(".join", el), leave: $(".leave", el),
+      disconnect: $(".disconnect", el), log: $(".log", el),
+    };
+    this.ui.name.value = defaultName;
+    this.token = null;
+    this.ws = null;
+    this.setState("offline");
+
+    this.ui.login.onclick = () => this.login().catch(() => {});
+    this.ui.connect.onclick = () => this.connect().catch(() => {});
+    this.ui.join.onclick = () => this.joinQueue();
+    this.ui.leave.onclick = () => this.send("match.queue_leave", queueParams());
+    this.ui.disconnect.onclick = () => this.ws?.close(1000, "bye");
+  }
+
+  get name() { return this.ui.name.value.trim() || "player"; }
+
+  setState(key) {
+    this.stateKey = key;
+    const [title, detail] = STATES[key];
+    this.ui.state.firstChild.textContent = title;
+    $("small", this.ui.state).textContent = detail;
+    const connected = this.ws?.readyState === WebSocket.OPEN;
+    this.ui.login.disabled = !!this.token;
+    this.ui.name.disabled = !!this.token;
+    this.ui.connect.disabled = !this.token || connected;
+    this.ui.join.disabled = !connected || key !== "online";
+    this.ui.leave.disabled = !connected || key !== "queued";
+    this.ui.disconnect.disabled = !connected;
+  }
+
+  log(text, isError = false) {
+    const li = document.createElement("li");
+    const t = document.createElement("time");
+    t.textContent = new Date().toLocaleTimeString([], { hour12: false });
+    const msg = document.createElement("span");
+    if (isError) msg.className = "err";
+    msg.textContent = text;
+    li.append(t, msg);
+    this.ui.log.append(li);
+    this.ui.log.scrollTop = this.ui.log.scrollHeight;
+  }
+
+  async login() {
+    const url = `${$("#identity").value.replace(/\/$/, "")}/api/v1/auth/oauth/meta/quest`;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: `demo_${this.name}`, nonce: DEV_NONCE }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body?.data?.access_token) {
+        throw new Error(body.message || body.error || `status ${res.status}`);
+      }
+      this.token = body.data.access_token;
+      this.log(`Logged in as demo_${this.name}`);
+      this.setState("ready");
+    } catch (err) {
+      this.log(`Login failed: ${err.message}. Check that identity runs at ${$("#identity").value} with DEV_MODE=true.`, true);
+      throw err;
+    }
+  }
+
+  connect() {
+    return new Promise((resolve, reject) => {
+      const scheme = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${scheme}://${location.host}/ws`, ["mbp.v1", `bearer.${this.token}`]);
+      this.ws = ws;
+      ws.onopen = () => { this.log("Connected"); this.setState("online"); resolve(); };
+      ws.onerror = () => { this.log("Connection failed. Is the token expired? Log in again.", true); reject(new Error("ws error")); };
+      ws.onclose = (e) => {
+        this.log(`Disconnected (${e.code})`);
+        this.ws = null;
+        this.setState(this.token ? "ready" : "offline");
+      };
+      ws.onmessage = (e) => this.onMessage(e.data);
+    });
+  }
+
+  send(type, payload) {
+    if (this.ws?.readyState !== WebSocket.OPEN) return;
+    this.ws.send(JSON.stringify({ type, payload }));
+  }
+
+  joinQueue() { this.send("match.queue_join", queueParams()); }
+
+  onMessage(raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    const p = msg.payload || {};
+    switch (msg.type) {
+      case "match.queued":
+        this.log(p.alreadyQueued ? "Already in queue" : `Queued for ${p.mode} in ${p.region} (${p.queueSize} waiting)`);
+        this.setState("queued");
+        break;
+      case "match.queue_left":
+        this.log("Left the queue");
+        this.setState("online");
+        break;
+      case "match.found":
+        this.log(`Match found on ${p.serverAddr} with ${p.players?.length ?? 0} players`);
+        this.setState("playing");
+        matchPanel.found(p);
+        break;
+      case "match.ended":
+        this.log("Match over, result saved");
+        this.setState("online");
+        matchPanel.ended(p);
+        break;
+      case "presence.status.updated":
+        this.log(`Presence is now ${p.status}`);
+        break;
+      case "error":
+        this.log(`Server error: ${p.message || JSON.stringify(p)}`, true);
+        if (this.stateKey === "queued") this.setState("online");
+        break;
+      case "pong":
+        break;
+      default:
+        this.log(`Event: ${msg.type}`);
+    }
+  }
+}
+
+const matchPanel = {
+  el: $("#match"),
+  timer: null,
+  current: null,
+  found(p) {
+    if (this.current === p.matchId) return;
+    this.current = p.matchId;
+    const started = Date.now();
+    this.el.className = "match live";
+    this.el.innerHTML = `<h2>Match live</h2><div class="clock">0:00</div><dl>
+      <dt>Match</dt><dd></dd><dt>Server</dt><dd></dd><dt>Mode</dt><dd></dd></dl>`;
+    const dd = this.el.querySelectorAll("dd");
+    dd[0].textContent = p.matchId.slice(0, 8);
+    dd[1].textContent = p.serverAddr;
+    dd[2].textContent = `${p.mode}, ${p.region}`;
+    clearInterval(this.timer);
+    const clock = $(".clock", this.el);
+    this.timer = setInterval(() => {
+      const s = Math.floor((Date.now() - started) / 1000);
+      clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }, 250);
+  },
+  ended(p) {
+    if (this.current !== p.matchId) return;
+    this.current = null;
+    clearInterval(this.timer);
+    const duration = $(".clock", this.el)?.textContent ?? "";
+    this.el.className = "match";
+    this.el.innerHTML = `<h2>Match over</h2><p></p>`;
+    $("p", this.el).textContent = `Lasted ${duration}. XP and coins were saved, and both players are back online.`;
+  },
+};
+
+function queueParams() {
+  return { mode: $("#mode").value, region: $("#region").value.trim() || "local" };
+}
+
+const seats = [
+  new Seat($('.player[data-seat="a"]'), "alice"),
+  new Seat($('.player[data-seat="b"]'), "bob"),
+];
+
+$("#runAll").onclick = async () => {
+  const btn = $("#runAll");
+  btn.disabled = true;
+  try {
+    for (const seat of seats) if (!seat.token) await seat.login();
+    for (const seat of seats) if (!seat.ws) await seat.connect();
+    for (const seat of seats) if (seat.stateKey === "online") seat.joinQueue();
+  } catch { /* each seat already logged the reason */ }
+  finally { btn.disabled = false; }
+};
+</script>
+</body>
+</html>

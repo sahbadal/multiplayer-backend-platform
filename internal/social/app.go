@@ -90,8 +90,13 @@ func NewApp(cfg *config.Config, db *pgxpool.Pool, valkeyClient valkey.Client) (*
 
 	r.With(
 		middleware.WSConnectRateLimiter(baseStore, cfg.WSConnectRateLimit, cfg.WSConnectRateWindow, cfg.TrustProxyHeaders),
-		middleware.RequireAuth(authSvc),
+		middleware.RequireWSAuth(authSvc),
 	).Get("/ws", handler.ServeHTTP)
+
+	// browser demo client, local development only
+	if cfg.DevMode {
+		r.Get("/demo", serveDemo)
+	}
 
 	return &App{
 		hub:           hub,

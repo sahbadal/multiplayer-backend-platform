@@ -72,18 +72,18 @@ func main() {
 		"maxLootQuantity", limits.MaxLootQuantity,
 	)
 
-	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(),
-		awsconfig.WithRegion(cfg.AWSRegion),
-	)
-	if err != nil {
-		logger.Error("aws config load failed", "err", err)
-		os.Exit(1)
+	var publisher persistence.MatchResultPublisher
+	if cfg.SQSMatchResultsQueueURL == "" {
+		logger.Warn("SQS_MATCH_RESULTS_QUEUE_URL is empty — match results are validated and logged, not saved")
+		publisher = persistence.NewLocalPublisher()
+	} else {
+		awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(), awsconfig.WithRegion(cfg.AWSRegion))
+		if err != nil {
+			logger.Error("aws config load failed", "err", err)
+			os.Exit(1)
+		}
+		publisher = persistence.NewSQSPublisher(sqs.NewFromConfig(awsCfg), cfg.SQSMatchResultsQueueURL)
 	}
-
-	sqsClient := sqs.NewFromConfig(awsCfg)
-
-	//publisher := persistence.NewLocalPublisher()
-	publisher := persistence.NewSQSPublisher(sqsClient, cfg.SQSMatchResultsQueueURL)
 	server := persistence.NewServer(publisher, guard, limits)
 
 	lis, err := net.Listen("tcp", ":"+cfg.PortPersistence)
@@ -101,7 +101,9 @@ func main() {
 	)
 
 	pb.RegisterPersistenceServiceServer(s, server)
-	reflection.Register(s)
+	if cfg.DevMode {
+		reflection.Register(s)
+	}
 
 	go func() {
 		logger.Info("persistence gRPC server starting", "port", cfg.PortPersistence)

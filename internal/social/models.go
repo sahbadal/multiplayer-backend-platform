@@ -85,6 +85,7 @@ const (
 	EventDirectChatRecv        = "chat.direct.received"
 	EventMatchReadyCheck       = "match.ready_check"
 	EventMatchFound            = "match.found"
+	EventMatchEnded            = "match.ended"
 	EventMatchQueued           = "match.queued"
 	EventPartyStateUpd         = "party.state.updated"
 	EventSessionResumed        = "session.resumed"

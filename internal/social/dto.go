@@ -132,9 +132,23 @@ type MatchFoundEvent struct {
 }
 
 type MatchFoundAnnouncement struct {
+	Type          string            `json:"type"`
 	TargetUserIDs []string          `json:"targetUserIds"`
 	JoinTickets   map[string]string `json:"joinTickets"`
 	Event         MatchFoundEvent   `json:"event"`
+}
+
+// MatchEndedEvent is sent to players when their match is over.
+type MatchEndedEvent struct {
+	MatchID string `json:"matchId"`
+	Mode    string `json:"mode"`
+	Region  string `json:"region"`
+}
+
+type MatchEndedAnnouncement struct {
+	Type          string          `json:"type"`
+	TargetUserIDs []string        `json:"targetUserIds"`
+	Event         MatchEndedEvent `json:"event"`
 }
 
 type MatchQueueJoinPayload struct {

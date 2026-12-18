@@ -1,5 +1,30 @@
+# Infra only (postgres, valkey, sqs):   docker compose up -d
+# Full stack (infra + all services):    docker compose --profile app up -d --build
+
+x-app-env: &app-env
+  DB_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/app_db?sslmode=disable
+  VALKEY_ADDR: valkey:6379
+  PROFILE_GRPC_ADDR: profile:8081
+  MATCHMAKER_GRPC_ADDR: matchmaker:8083
+  PERSISTENCE_GRPC_ADDR: persistence:8084
+  SQS_MATCH_RESULTS_QUEUE_URL: http://elasticmq:9324/000000000000/match-results.fifo
+  AWS_ENDPOINT_URL: http://elasticmq:9324
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+
+x-app: &app
+  restart: unless-stopped
+  env_file: .env
+  networks: [backend]
+  profiles: [app]
+  depends_on:
+    postgres:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+
 services:
-  # 1. Primary Database
+  # ── Infra ───────────────────────────────────────────────
   postgres:
     image: postgres:17.4-alpine
     container_name: app_postgres
@@ -13,11 +38,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
 
-
-  # 2. Valkey
   valkey:
     image: valkey/valkey:8.0-alpine
     container_name: app_valkey
@@ -26,8 +53,92 @@ services:
       - "6379:6379"
     volumes:
       - valkey_data:/data
-    networks:
-      - backend
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    container_name: app_sqs
+    restart: unless-stopped
+    ports:
+      - "9324:9324"
+    volumes:
+      - ./deploy/elasticmq.conf:/opt/elasticmq.conf:ro
+    networks: [backend]
+
+  # ── Services (profile: app) ─────────────────────────────
+  identity:
+    <<: *app
+    build: { context: ., args: { SERVICE: identity-server } }
+    image: mbp/identity:local
+    environment: *app-env
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  profile:
+    <<: *app
+    build: { context: ., args: { SERVICE: profile-server } }
+    image: mbp/profile:local
+    environment: *app-env
+    ports:
+      - "8081:8081"
+
+  persistence:
+    <<: *app
+    build: { context: ., args: { SERVICE: persistence-server } }
+    image: mbp/persistence:local
+    environment: *app-env
+    ports:
+      - "8084:8084"
+
+  matchmaker:
+    <<: *app
+    build: { context: ., args: { SERVICE: matchmaker-server } }
+    image: mbp/matchmaker:local
+    environment:
+      <<: *app-env
+      MATCHMAKER_PROVIDER: local
+      LOCAL_GAME_SERVER_BIN: /app/dummy-game-server
+      MATCH_DURATION: ${MATCH_DURATION:-20s}
+    ports:
+      - "8083:8083"
+
+  social:
+    <<: *app
+    build: { context: ., args: { SERVICE: social-server } }
+    image: mbp/social:local
+    environment: *app-env
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      profile:
+        condition: service_started
+      matchmaker:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-sync:
+    <<: *app
+    build: { context: ., args: { SERVICE: db-sync-worker } }
+    image: mbp/db-sync:local
+    environment: *app-env
 
 networks:
   backend:
@@ -36,4 +147,3 @@ networks:
 volumes:
   postgres_data:
   valkey_data:
-     

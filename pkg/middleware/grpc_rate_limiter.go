@@ -5,17 +5,21 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
-	"strings"
 	"time"
 
 	"github.com/sahbadal/multiplayer-backend-platform/pkg/cache"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
+// GRPCRateLimiter limits calls per method and per caller.
+//
+// Place it AFTER the auth interceptor: authenticated calls are then limited
+// per user, so many players coming through one service (same IP) don't share
+// one bucket. Unauthenticated calls fall back to the peer IP.
+// Client-sent X-Forwarded-For metadata is ignored on purpose (it is spoofable).
 func GRPCRateLimiter(store cache.SessionStore, limit int, window time.Duration) grpc.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
@@ -23,29 +27,12 @@ func GRPCRateLimiter(store cache.SessionStore, limit int, window time.Duration) 
 		info *grpc.UnaryServerInfo,
 		handler grpc.UnaryHandler,
 	) (interface{}, error) {
-		ip := "unknown"
-
-		if md, ok := metadata.FromIncomingContext(ctx); ok {
-			if xff := md.Get("x-forwarded-for"); len(xff) > 0 && xff[0] != "" {
-				parts := strings.Split(xff[0], ",")
-				ip = strings.TrimSpace(parts[0])
-			} else if xri := md.Get("x-real-ip"); len(xri) > 0 && xri[0] != "" {
-				ip = xri[0]
-			}
+		caller := "ip:" + peerIP(ctx)
+		if userID, err := GetUserID(ctx); err == nil {
+			caller = "user:" + userID
 		}
 
-		if ip == "unknown" {
-			if p, ok := peer.FromContext(ctx); ok {
-				addr := p.Addr.String()
-				if host, _, err := net.SplitHostPort(addr); err == nil {
-					ip = host
-				} else {
-					ip = addr
-				}
-			}
-		}
-
-		key := fmt.Sprintf("grpc_rate:%s:%s", info.FullMethod, ip)
+		key := fmt.Sprintf("grpc_rate:%s:%s", info.FullMethod, caller)
 
 		count, err := store.Increment(ctx, key)
 		if err != nil {
@@ -58,10 +45,22 @@ func GRPCRateLimiter(store cache.SessionStore, limit int, window time.Duration) 
 		}
 
 		if count > int64(limit) {
-			slog.Warn("rate limit exceeded", "ip", ip, "method", info.FullMethod)
+			slog.Warn("rate limit exceeded", "caller", caller, "method", info.FullMethod)
 			return nil, status.Errorf(codes.ResourceExhausted, "too many requests, try after %s", window.String())
 		}
 
 		return handler(ctx, req)
 	}
+}
+
+func peerIP(ctx context.Context) string {
+	p, ok := peer.FromContext(ctx)
+	if !ok || p.Addr == nil {
+		return "unknown"
+	}
+	addr := p.Addr.String()
+	if host, _, err := net.SplitHostPort(addr); err == nil {
+		return host
+	}
+	return addr
 }

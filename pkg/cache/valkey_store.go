@@ -69,6 +69,12 @@ func (v *valkeySessionStore) ZRem(ctx context.Context, key string, members ...st
 	return v.client.Do(ctx, cmd).Error()
 }
 
+// ZRemCount removes members and returns how many were actually removed.
+func (v *valkeySessionStore) ZRemCount(ctx context.Context, key string, members ...string) (int64, error) {
+	cmd := v.client.B().Zrem().Key(key).Member(members...).Build()
+	return v.client.Do(ctx, cmd).AsInt64()
+}
+
 func (v *valkeySessionStore) ZCard(ctx context.Context, key string) (int64, error) {
 	cmd := v.client.B().Zcard().Key(key).Build()
 	return v.client.Do(ctx, cmd).AsInt64()

@@ -1,13 +1,14 @@
-name: Go Backend CI
+name: CI
+
 on:
   push:
     branches: [main]
-
     paths-ignore:
       - 'docs/**'
       - '**.md'
-      - '.gitignore'
-      - 'api-tests.http'
+  pull_request:
+    branches: [main]
+
 env:
   FORCE_JAVASCRIPT_ACTION_TO_NODE24: true
 
@@ -51,20 +52,25 @@ jobs:
           echo "ACCESS_PASETO_KEY=$(openssl rand -hex 32)"  >> "$GITHUB_ENV"
           echo "REFRESH_PASETO_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           echo "S2S_PASETO_KEY=$(openssl rand -hex 32)"     >> "$GITHUB_ENV"
+          echo "SERVICE_PASETO_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
-      # STEP 1: Build Check (Syntax check)
-      - name: Build & Vet Check
+      - name: Format check
         run: |
-          go build -v ./...
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Run gofmt -w on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: Build and vet
+        run: |
+          go build ./...
           go vet ./...
 
-      # STEP 2: Database Migration
-      - name: Run Migrations
+      - name: Apply database schema
         run: psql -h localhost -U postgres -d app_db -f init.sql
 
-      # STEP 3: Run Tests
-      - name: Run Tests
-        run: go test -v -race -p 1 ./...
+      - name: Run tests
+        run: go test -race -p 1 ./...
         env:
           DB_URL: postgres://postgres@localhost:5432/app_db?sslmode=disable
           VALKEY_ADDR: localhost:6379
@@ -77,3 +83,17 @@ jobs:
           META_APP_ID: mock_meta_app_id
           META_APP_SECRET: mock_meta_app_secret
           DEV_MODE: "true"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build every service image
+        run: |
+          for svc in identity-server profile-server social-server matchmaker-server persistence-server db-sync-worker; do
+            echo "::group::$svc"
+            docker build --build-arg SERVICE=$svc -t mbp/$svc:ci .
+            echo "::endgroup::"
+          done

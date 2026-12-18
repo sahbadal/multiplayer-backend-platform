@@ -5,6 +5,7 @@ import "fmt"
 const (
 	PrefixMatchQueue   = "match:queue:%s:%s"
 	PrefixActiveServer = "match:server:%s"
+	PrefixQueueSince   = "match:queue_since:%s:%s"
 
 	ChannelMatchEvents = "matchmaker:events"
 )
@@ -22,4 +23,9 @@ func KeyActiveServer(matchID string) string {
 // to for match-found notifications.
 func ChannelForMatchEvents() string {
 	return ChannelMatchEvents
+}
+
+// KeyQueueSince stores when each queue entry joined (score = unix seconds).
+func KeyQueueSince(mode, region string) string {
+	return fmt.Sprintf(PrefixQueueSince, mode, region)
 }

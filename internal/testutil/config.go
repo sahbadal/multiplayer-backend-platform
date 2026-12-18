@@ -65,6 +65,8 @@ func Config(t testing.TB) *config.Config {
 		AccessPasetoKey:  RandomKeyHex(),
 		RefreshPasetoKey: RandomKeyHex(),
 		S2SPasetoKey:     RandomKeyHex(),
+		ServicePasetoKey: RandomKeyHex(),
+		ServiceTokenTTL:  15 * time.Minute,
 
 		// identity
 		OTPExpiry:          5 * time.Minute,

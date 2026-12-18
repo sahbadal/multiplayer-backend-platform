@@ -85,10 +85,25 @@ func main() {
 		os.Exit(1)
 	}
 
+	svcTokens, err := middleware.NewServiceTokenService(cfg.ServicePasetoKey, cfg.ServiceTokenTTL)
+	if err != nil {
+		logger.Error("service token init failed", "err", err)
+		os.Exit(1)
+	}
+
 	var provisioner matchmaker.GameServerProvisioner
 	if cfg.MatchmakerProvider == config.MatchmakerProviderLocal {
-		logger.Warn("using LOCAL provisioner — no real game server will be started")
-		provisioner = matchmaker.NewLocalProvisioner(s2sKey, cfg.S2STokenTTL)
+		local := matchmaker.NewLocalProvisioner(s2sKey, cfg.S2STokenTTL)
+		if cfg.LocalGameServerBin != "" {
+			logger.Info("LOCAL provisioner will start a game server process per match", "bin", cfg.LocalGameServerBin)
+			local.WithGameServerProcess(cfg.LocalGameServerBin,
+				"MATCHMAKER_GRPC_ADDR=localhost:"+cfg.PortMatchmaker,
+				"PERSISTENCE_GRPC_ADDR="+cfg.PersistenceGRPCAddr,
+			)
+		} else {
+			logger.Warn("using LOCAL provisioner — no game server process will be started")
+		}
+		provisioner = local
 	} else {
 		provisioner = matchmaker.NewEdgegapProvisioner(
 			cfg.EdgegapAPIKey,
@@ -115,12 +130,20 @@ func main() {
 		grpc.ChainUnaryInterceptor(
 			middleware.GRPCRecovery(),
 			middleware.GRPCLogger(),
-			middleware.GRPCRateLimiter(baseStore, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
+			// queue RPCs: only the social server may call them
+			middleware.GRPCServiceAuthForMethods(svcTokens, map[string][]string{
+				"/matchmaker.MatchmakerService/JoinQueue":      {middleware.ServiceSocial},
+				"/matchmaker.MatchmakerService/LeaveQueue":     {middleware.ServiceSocial},
+				"/matchmaker.MatchmakerService/LeaveAllQueues": {middleware.ServiceSocial},
+			}),
+			// EndMatch: only the game server of that match
 			middleware.GRPCS2SAuthForMethods(s2sSvc, "/matchmaker.MatchmakerService/EndMatch"),
 		),
 	)
 	pb.RegisterMatchmakerServiceServer(s, grpcServerImpl)
-	reflection.Register(s)
+	if cfg.DevMode {
+		reflection.Register(s)
+	}
 
 	// 8. Match-loop goroutines — one per configured game mode
 	jobCtx, cancelJobs := context.WithCancel(context.Background())

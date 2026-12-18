@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/coder/websocket"
@@ -52,7 +51,8 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Upgrade the HTTP request to a WebSocket connection.
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		OriginPatterns: h.cfg.AllowedOrigins,
+		OriginPatterns: middleware.OriginHosts(h.cfg.AllowedOrigins),
+		Subprotocols:   []string{middleware.WSSubprotocol},
 	})
 	if err != nil {
 		slog.ErrorContext(reqCtx, "websocket upgrade failed", "err", err)
@@ -61,8 +61,7 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	conn.SetReadLimit(32 * 1024) // 32KB max per message
 
-	authHeader := r.Header.Get("Authorization")
-	accessToken := strings.TrimPrefix(authHeader, "Bearer ")
+	accessToken := middleware.GetAccessToken(reqCtx)
 
 	client := NewClient(userID, accessToken, conn, h.hub, h.cfg)
 	h.hub.Register(reqCtx, client)
