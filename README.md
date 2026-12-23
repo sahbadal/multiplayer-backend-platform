@@ -139,7 +139,8 @@ Every setting is an environment variable; [`.env.example`](.env.example) lists t
 
 ## Limitations and next steps
 
-- The dummy game server simulates a match; it does not accept player connections. A real game server would verify join tickets and run the game.
+- The dummy game server simulates a match; it does not accept player connections. A real game server checks each connecting player with the `VerifyJoinTicket` RPC and runs the game.
+- With Photon (or another relay), use this backend for accounts, social and matchmaking and the match ID as the room name; saving results needs a trusted server, such as Photon Fusion in server mode.
 - The Edgegap provisioner is implemented and unit-tested, but not yet run against a live Edgegap app.
 - Server provisioning runs inside the match loop, so a slow provider delays other matches in the same queue.
 - Not yet built: leaderboards and seasons, an in-game shop, metrics and tracing, Kubernetes manifests.

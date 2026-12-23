@@ -1,3 +1,5 @@
+name: mbp
+
 # Infra only (postgres, valkey, sqs):   docker compose up -d
 # Full stack (infra + all services):    docker compose --profile app up -d --build
 

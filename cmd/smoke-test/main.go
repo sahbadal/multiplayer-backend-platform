@@ -135,6 +135,10 @@ func main() {
 	}
 	ok("key exists: " + serverKey)
 
+	// 6b. Game server checks each player's ticket with the matchmaker
+	step(6, "game server verifies join tickets")
+	mustVerifyTicketsRPC(ctx, matchmakerAddr, s2s, foundA, foundB)
+
 	if *gameServer {
 		step(7, "game server plays the match and calls EndMatch itself")
 		ok("skipping manual EndMatch checks")
@@ -414,4 +418,37 @@ func mustWaitMatchEnded(ctx context.Context, p *player, matchID string) {
 			}
 		}
 	}
+}
+
+// mustVerifyTicketsRPC acts as the game server: it checks both players'
+// join tickets with the matchmaker, and checks the RPC rejects bad cases.
+func mustVerifyTicketsRPC(ctx context.Context, addr string, s2s *middleware.S2STokenService, a, b matchFound) {
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fail("grpc dial", err)
+	}
+	defer conn.Close()
+	client := pb.NewMatchmakerServiceClient(conn)
+
+	token, err := s2s.Issue(a.MatchID)
+	if err != nil {
+		fail("mint s2s token", err)
+	}
+	authCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
+
+	for _, mf := range []matchFound{a, b} {
+		resp, err := client.VerifyJoinTicket(authCtx, &pb.VerifyJoinTicketRequest{JoinTicket: mf.JoinTicket})
+		if err != nil || resp.MatchId != a.MatchID || resp.UserId == "" {
+			fail("VerifyJoinTicket", fmt.Errorf("resp=%v err=%v", resp, err))
+		}
+	}
+	ok("both tickets accepted by the game server")
+
+	otherToken, _ := s2s.Issue("00000000-0000-0000-0000-000000000000")
+	otherCtx := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+otherToken)
+	_, err = client.VerifyJoinTicket(otherCtx, &pb.VerifyJoinTicketRequest{JoinTicket: a.JoinTicket})
+	expectCode("ticket checked by another match's server", err, codes.PermissionDenied)
+
+	_, err = client.VerifyJoinTicket(authCtx, &pb.VerifyJoinTicketRequest{JoinTicket: "not-a-ticket"})
+	expectCode("garbage ticket", err, codes.Unauthenticated)
 }

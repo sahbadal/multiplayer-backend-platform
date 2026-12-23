@@ -116,7 +116,7 @@ func main() {
 
 	// 5. Wire service layer
 	matchSvc := matchmaker.NewMatchmakingService(matchStore, cfg, provisioner, s2sSvc)
-	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc, catalog)
+	grpcServerImpl := matchmaker.NewGRPCServer(matchSvc, catalog).WithTicketVerifier(s2sSvc).WithTicketVerifier(s2sSvc)
 
 	// 6. TCP listener
 	lis, err := net.Listen("tcp", ":"+cfg.PortMatchmaker)
@@ -137,7 +137,10 @@ func main() {
 				"/matchmaker.MatchmakerService/LeaveAllQueues": {middleware.ServiceSocial},
 			}),
 			// EndMatch: only the game server of that match
-			middleware.GRPCS2SAuthForMethods(s2sSvc, "/matchmaker.MatchmakerService/EndMatch"),
+			middleware.GRPCS2SAuthForMethods(s2sSvc,
+				"/matchmaker.MatchmakerService/EndMatch",
+				"/matchmaker.MatchmakerService/VerifyJoinTicket",
+			),
 		),
 	)
 	pb.RegisterMatchmakerServiceServer(s, grpcServerImpl)

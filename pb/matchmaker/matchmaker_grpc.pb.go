@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MatchmakerService_JoinQueue_FullMethodName      = "/matchmaker.MatchmakerService/JoinQueue"
-	MatchmakerService_LeaveQueue_FullMethodName     = "/matchmaker.MatchmakerService/LeaveQueue"
-	MatchmakerService_LeaveAllQueues_FullMethodName = "/matchmaker.MatchmakerService/LeaveAllQueues"
-	MatchmakerService_EndMatch_FullMethodName       = "/matchmaker.MatchmakerService/EndMatch"
+	MatchmakerService_JoinQueue_FullMethodName        = "/matchmaker.MatchmakerService/JoinQueue"
+	MatchmakerService_LeaveQueue_FullMethodName       = "/matchmaker.MatchmakerService/LeaveQueue"
+	MatchmakerService_LeaveAllQueues_FullMethodName   = "/matchmaker.MatchmakerService/LeaveAllQueues"
+	MatchmakerService_EndMatch_FullMethodName         = "/matchmaker.MatchmakerService/EndMatch"
+	MatchmakerService_VerifyJoinTicket_FullMethodName = "/matchmaker.MatchmakerService/VerifyJoinTicket"
 )
 
 // MatchmakerServiceClient is the client API for MatchmakerService service.
@@ -33,6 +34,8 @@ type MatchmakerServiceClient interface {
 	LeaveQueue(ctx context.Context, in *LeaveQueueRequest, opts ...grpc.CallOption) (*LeaveQueueResponse, error)
 	LeaveAllQueues(ctx context.Context, in *LeaveAllQueuesRequest, opts ...grpc.CallOption) (*LeaveAllQueuesResponse, error)
 	EndMatch(ctx context.Context, in *EndMatchRequest, opts ...grpc.CallOption) (*EndMatchResponse, error)
+	// Called by a game server (S2S token) when a player connects.
+	VerifyJoinTicket(ctx context.Context, in *VerifyJoinTicketRequest, opts ...grpc.CallOption) (*VerifyJoinTicketResponse, error)
 }
 
 type matchmakerServiceClient struct {
@@ -83,6 +86,16 @@ func (c *matchmakerServiceClient) EndMatch(ctx context.Context, in *EndMatchRequ
 	return out, nil
 }
 
+func (c *matchmakerServiceClient) VerifyJoinTicket(ctx context.Context, in *VerifyJoinTicketRequest, opts ...grpc.CallOption) (*VerifyJoinTicketResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifyJoinTicketResponse)
+	err := c.cc.Invoke(ctx, MatchmakerService_VerifyJoinTicket_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MatchmakerServiceServer is the server API for MatchmakerService service.
 // All implementations must embed UnimplementedMatchmakerServiceServer
 // for forward compatibility.
@@ -91,6 +104,8 @@ type MatchmakerServiceServer interface {
 	LeaveQueue(context.Context, *LeaveQueueRequest) (*LeaveQueueResponse, error)
 	LeaveAllQueues(context.Context, *LeaveAllQueuesRequest) (*LeaveAllQueuesResponse, error)
 	EndMatch(context.Context, *EndMatchRequest) (*EndMatchResponse, error)
+	// Called by a game server (S2S token) when a player connects.
+	VerifyJoinTicket(context.Context, *VerifyJoinTicketRequest) (*VerifyJoinTicketResponse, error)
 	mustEmbedUnimplementedMatchmakerServiceServer()
 }
 
@@ -112,6 +127,9 @@ func (UnimplementedMatchmakerServiceServer) LeaveAllQueues(context.Context, *Lea
 }
 func (UnimplementedMatchmakerServiceServer) EndMatch(context.Context, *EndMatchRequest) (*EndMatchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EndMatch not implemented")
+}
+func (UnimplementedMatchmakerServiceServer) VerifyJoinTicket(context.Context, *VerifyJoinTicketRequest) (*VerifyJoinTicketResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyJoinTicket not implemented")
 }
 func (UnimplementedMatchmakerServiceServer) mustEmbedUnimplementedMatchmakerServiceServer() {}
 func (UnimplementedMatchmakerServiceServer) testEmbeddedByValue()                           {}
@@ -206,6 +224,24 @@ func _MatchmakerService_EndMatch_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MatchmakerService_VerifyJoinTicket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyJoinTicketRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchmakerServiceServer).VerifyJoinTicket(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchmakerService_VerifyJoinTicket_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchmakerServiceServer).VerifyJoinTicket(ctx, req.(*VerifyJoinTicketRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MatchmakerService_ServiceDesc is the grpc.ServiceDesc for MatchmakerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -228,6 +264,10 @@ var MatchmakerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EndMatch",
 			Handler:    _MatchmakerService_EndMatch_Handler,
+		},
+		{
+			MethodName: "VerifyJoinTicket",
+			Handler:    _MatchmakerService_VerifyJoinTicket_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
