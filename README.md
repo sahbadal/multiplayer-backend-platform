@@ -133,6 +133,10 @@ go run ./cmd/smoke-test -game-server
 
 CI runs build, vet, gofmt, the full test suite against real Postgres and Valkey, and builds every Docker image.
 
+## Client and game server API
+
+[`docs/protocol.md`](docs/protocol.md) lists every login route, WebSocket event and game server call, with exact payloads.
+
 ## Configuration
 
 Every setting is an environment variable; [`.env.example`](.env.example) lists them all with local defaults. `DEV_MODE=true` turns on the mock Meta Quest login and the demo page, and must stay off in production.
