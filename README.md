@@ -135,7 +135,7 @@ CI runs build, vet, gofmt, the full test suite against real Postgres and Valkey,
 
 ## Client and game server API
 
-[`docs/protocol.md`](docs/protocol.md) lists every login route, WebSocket event and game server call, with exact payloads.
+[`docs/protocol.md`](docs/protocol.md) lists every login route, WebSocket event and game server call, with exact payloads. For Unity, [`examples/unity`](examples/unity) has a ready-made client: copy two scripts, press Play and join the queue.
 
 ## Configuration
 
