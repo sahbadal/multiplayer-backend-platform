@@ -1,8 +1,8 @@
 # Multiplayer Backend Platform
 
 [![CI](https://github.com/sahbadal/multiplayer-backend-platform/actions/workflows/cicd.yml/badge.svg)](https://github.com/sahbadal/multiplayer-backend-platform/actions/workflows/cicd.yml)
-![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go)](https://go.dev)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A backend for multiplayer games, written in Go: player accounts, friends and parties, skill-based matchmaking, dedicated game server provisioning, and safe, asynchronous saving of match results.
 
