@@ -79,12 +79,13 @@ func main() {
 			middleware.GRPCLogger(),
 			// rewards come only from validated match results, never from players
 			middleware.GRPCDenyMethods("/profile.ProfileService/GrantReward"),
-			middleware.GRPCAuthInterceptor(profileSvc),
+			middleware.SkipHealthChecks(middleware.GRPCAuthInterceptor(profileSvc)),
 			// after auth → limited per user, not per IP
-			middleware.GRPCRateLimiter(store, cfg.GRPCRateLimit, cfg.GRPCRateWindow),
+			middleware.SkipHealthChecks(middleware.GRPCRateLimiter(store, cfg.GRPCRateLimit, cfg.GRPCRateWindow)),
 		),
 	)
 	pb.RegisterProfileServiceServer(s, grpcServerImpl)
+	stopHealth := middleware.RegisterHealth(s)
 	if cfg.DevMode {
 		reflection.Register(s)
 	}
@@ -108,6 +109,7 @@ func main() {
 	// 12. Graceful shutdown — drain in-flight RPCs
 	_, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
+	stopHealth()
 	s.GracefulStop()
 	logger.Info("gRPC connections drained")
 

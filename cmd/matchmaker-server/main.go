@@ -144,6 +144,7 @@ func main() {
 		),
 	)
 	pb.RegisterMatchmakerServiceServer(s, grpcServerImpl)
+	stopHealth := middleware.RegisterHealth(s)
 	if cfg.DevMode {
 		reflection.Register(s)
 	}
@@ -184,6 +185,7 @@ func main() {
 
 	done := make(chan struct{})
 	go func() {
+		stopHealth()
 		s.GracefulStop()
 		close(done)
 	}()

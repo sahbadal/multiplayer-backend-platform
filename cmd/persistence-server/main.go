@@ -96,11 +96,12 @@ func main() {
 		grpc.ChainUnaryInterceptor(
 			middleware.GRPCRecovery(),
 			middleware.GRPCLogger(),
-			middleware.GRPCS2SAuthInterceptor(s2sSvc),
+			middleware.SkipHealthChecks(middleware.GRPCS2SAuthInterceptor(s2sSvc)),
 		),
 	)
 
 	pb.RegisterPersistenceServiceServer(s, server)
+	stopHealth := middleware.RegisterHealth(s)
 	if cfg.DevMode {
 		reflection.Register(s)
 	}
@@ -126,6 +127,7 @@ func main() {
 
 	done := make(chan struct{})
 	go func() {
+		stopHealth()
 		s.GracefulStop()
 		close(done)
 	}()

@@ -25,6 +25,11 @@ x-app: &app
     valkey:
       condition: service_healthy
 
+x-grpc-health: &grpc-health
+  interval: 5s
+  timeout: 3s
+  retries: 20
+
 services:
   # ── Infra ───────────────────────────────────────────────
   postgres:
@@ -93,6 +98,9 @@ services:
     environment: *app-env
     ports:
       - "8081:8081"
+    healthcheck:
+      <<: *grpc-health
+      test: ["CMD", "/app/healthcheck", "localhost:8081"]
 
   persistence:
     <<: *app
@@ -101,6 +109,9 @@ services:
     environment: *app-env
     ports:
       - "8084:8084"
+    healthcheck:
+      <<: *grpc-health
+      test: ["CMD", "/app/healthcheck", "localhost:8084"]
 
   matchmaker:
     <<: *app
@@ -113,6 +124,9 @@ services:
       MATCH_DURATION: ${MATCH_DURATION:-20s}
     ports:
       - "8083:8083"
+    healthcheck:
+      <<: *grpc-health
+      test: ["CMD", "/app/healthcheck", "localhost:8083"]
 
   social:
     <<: *app
@@ -127,9 +141,9 @@ services:
       valkey:
         condition: service_healthy
       profile:
-        condition: service_started
+        condition: service_healthy
       matchmaker:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8082/health"]
       interval: 5s
