@@ -102,7 +102,17 @@ namespace MultiplayerBackend
             scroll.y = float.MaxValue;
         }
 
-        static string Compact(JToken payload) =>
-            payload == null || payload.Type == JTokenType.Null ? "" : payload.ToString(Formatting.None);
+        // Shows a payload on one line, with the join ticket hidden: it works like a password.
+        static string Compact(JToken payload)
+        {
+            if (payload == null || payload.Type == JTokenType.Null) return "";
+            if (payload is JObject obj && obj["joinTicket"] != null)
+            {
+                var copy = (JObject)obj.DeepClone();
+                copy["joinTicket"] = "(hidden)";
+                return copy.ToString(Formatting.None);
+            }
+            return payload.ToString(Formatting.None);
+        }
     }
 }
