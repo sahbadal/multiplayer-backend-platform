@@ -133,13 +133,18 @@ go run ./cmd/smoke-test -game-server
 
 CI runs build, vet, gofmt, the full test suite against real Postgres and Valkey, and builds every Docker image.
 
+## Client and game server API
+
+[`docs/protocol.md`](docs/protocol.md) lists every login route, WebSocket event and game server call, with exact payloads. For Unity, [`examples/unity`](examples/unity) has a ready-made client: copy two scripts, press Play and join the queue.
+
 ## Configuration
 
 Every setting is an environment variable; [`.env.example`](.env.example) lists them all with local defaults. `DEV_MODE=true` turns on the mock Meta Quest login and the demo page, and must stay off in production.
 
 ## Limitations and next steps
 
-- The dummy game server simulates a match; it does not accept player connections. A real game server would verify join tickets and run the game.
+- The dummy game server simulates a match; it does not accept player connections. A real game server checks each connecting player with the `VerifyJoinTicket` RPC and runs the game.
+- With Photon (or another relay), use this backend for accounts, social and matchmaking and the match ID as the room name; saving results needs a trusted server, such as Photon Fusion in server mode.
 - The Edgegap provisioner is implemented and unit-tested, but not yet run against a live Edgegap app.
 - Server provisioning runs inside the match loop, so a slow provider delays other matches in the same queue.
 - Not yet built: leaderboards and seasons, an in-game shop, metrics and tracing, Kubernetes manifests.

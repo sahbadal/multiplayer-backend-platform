@@ -148,6 +148,11 @@ tasks:
     cmds:
     - go run cmd/db-sync-worker/main.go
 
+  proto:
+    desc: "Regenerate Go code from the matchmaker proto"
+    cmds:
+    - protoc --go_out=. --go_opt=module=github.com/sahbadal/multiplayer-backend-platform --go-grpc_out=. --go-grpc_opt=module=github.com/sahbadal/multiplayer-backend-platform proto/matchmaker.proto
+
   build-game-server:
     desc: "Build the dummy game server used by the local provisioner"
     cmds:

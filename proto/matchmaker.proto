@@ -9,6 +9,9 @@ service MatchmakerService {
   rpc LeaveQueue (LeaveQueueRequest) returns (LeaveQueueResponse);
   rpc LeaveAllQueues (LeaveAllQueuesRequest) returns (LeaveAllQueuesResponse);
   rpc EndMatch (EndMatchRequest) returns (EndMatchResponse);
+
+  // Called by a game server (S2S token) when a player connects.
+  rpc VerifyJoinTicket (VerifyJoinTicketRequest) returns (VerifyJoinTicketResponse);
 }
 
 message JoinQueueRequest {
@@ -52,4 +55,13 @@ message EndMatchRequest {
 
 message EndMatchResponse {
   bool removed = 1;
+}
+
+message VerifyJoinTicketRequest {
+  string join_ticket = 1;
+}
+
+message VerifyJoinTicketResponse {
+  string user_id  = 1;
+  string match_id = 2;
 }

@@ -14,6 +14,7 @@ import (
 type GRPCServer struct {
 	pb.UnimplementedMatchmakerServiceServer
 	svc     *MatchmakingService
+	tickets JoinTicketVerifier
 	catalog *QueueCatalog
 }
 

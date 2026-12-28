@@ -461,6 +461,102 @@ func (x *EndMatchResponse) GetRemoved() bool {
 	return false
 }
 
+type VerifyJoinTicketRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	JoinTicket    string                 `protobuf:"bytes,1,opt,name=join_ticket,json=joinTicket,proto3" json:"join_ticket,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyJoinTicketRequest) Reset() {
+	*x = VerifyJoinTicketRequest{}
+	mi := &file_proto_matchmaker_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyJoinTicketRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyJoinTicketRequest) ProtoMessage() {}
+
+func (x *VerifyJoinTicketRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_matchmaker_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyJoinTicketRequest.ProtoReflect.Descriptor instead.
+func (*VerifyJoinTicketRequest) Descriptor() ([]byte, []int) {
+	return file_proto_matchmaker_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *VerifyJoinTicketRequest) GetJoinTicket() string {
+	if x != nil {
+		return x.JoinTicket
+	}
+	return ""
+}
+
+type VerifyJoinTicketResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	MatchId       string                 `protobuf:"bytes,2,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyJoinTicketResponse) Reset() {
+	*x = VerifyJoinTicketResponse{}
+	mi := &file_proto_matchmaker_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyJoinTicketResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyJoinTicketResponse) ProtoMessage() {}
+
+func (x *VerifyJoinTicketResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_matchmaker_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyJoinTicketResponse.ProtoReflect.Descriptor instead.
+func (*VerifyJoinTicketResponse) Descriptor() ([]byte, []int) {
+	return file_proto_matchmaker_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *VerifyJoinTicketResponse) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *VerifyJoinTicketResponse) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
 var File_proto_matchmaker_proto protoreflect.FileDescriptor
 
 const file_proto_matchmaker_proto_rawDesc = "" +
@@ -495,13 +591,20 @@ const file_proto_matchmaker_proto_rawDesc = "" +
 	"\x0fEndMatchRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\",\n" +
 	"\x10EndMatchResponse\x12\x18\n" +
-	"\aremoved\x18\x01 \x01(\bR\aremoved2\xca\x02\n" +
+	"\aremoved\x18\x01 \x01(\bR\aremoved\":\n" +
+	"\x17VerifyJoinTicketRequest\x12\x1f\n" +
+	"\vjoin_ticket\x18\x01 \x01(\tR\n" +
+	"joinTicket\"N\n" +
+	"\x18VerifyJoinTicketResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x19\n" +
+	"\bmatch_id\x18\x02 \x01(\tR\amatchId2\xa9\x03\n" +
 	"\x11MatchmakerService\x12H\n" +
 	"\tJoinQueue\x12\x1c.matchmaker.JoinQueueRequest\x1a\x1d.matchmaker.JoinQueueResponse\x12K\n" +
 	"\n" +
 	"LeaveQueue\x12\x1d.matchmaker.LeaveQueueRequest\x1a\x1e.matchmaker.LeaveQueueResponse\x12W\n" +
 	"\x0eLeaveAllQueues\x12!.matchmaker.LeaveAllQueuesRequest\x1a\".matchmaker.LeaveAllQueuesResponse\x12E\n" +
-	"\bEndMatch\x12\x1b.matchmaker.EndMatchRequest\x1a\x1c.matchmaker.EndMatchResponseBKZIgithub.com/sahbadal/multiplayer-backend-platform/pb/matchmaker;matchmakerb\x06proto3"
+	"\bEndMatch\x12\x1b.matchmaker.EndMatchRequest\x1a\x1c.matchmaker.EndMatchResponse\x12]\n" +
+	"\x10VerifyJoinTicket\x12#.matchmaker.VerifyJoinTicketRequest\x1a$.matchmaker.VerifyJoinTicketResponseBKZIgithub.com/sahbadal/multiplayer-backend-platform/pb/matchmaker;matchmakerb\x06proto3"
 
 var (
 	file_proto_matchmaker_proto_rawDescOnce sync.Once
@@ -515,28 +618,32 @@ func file_proto_matchmaker_proto_rawDescGZIP() []byte {
 	return file_proto_matchmaker_proto_rawDescData
 }
 
-var file_proto_matchmaker_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_proto_matchmaker_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_proto_matchmaker_proto_goTypes = []any{
-	(*JoinQueueRequest)(nil),       // 0: matchmaker.JoinQueueRequest
-	(*JoinQueueResponse)(nil),      // 1: matchmaker.JoinQueueResponse
-	(*LeaveQueueRequest)(nil),      // 2: matchmaker.LeaveQueueRequest
-	(*LeaveQueueResponse)(nil),     // 3: matchmaker.LeaveQueueResponse
-	(*LeaveAllQueuesRequest)(nil),  // 4: matchmaker.LeaveAllQueuesRequest
-	(*LeaveAllQueuesResponse)(nil), // 5: matchmaker.LeaveAllQueuesResponse
-	(*EndMatchRequest)(nil),        // 6: matchmaker.EndMatchRequest
-	(*EndMatchResponse)(nil),       // 7: matchmaker.EndMatchResponse
+	(*JoinQueueRequest)(nil),         // 0: matchmaker.JoinQueueRequest
+	(*JoinQueueResponse)(nil),        // 1: matchmaker.JoinQueueResponse
+	(*LeaveQueueRequest)(nil),        // 2: matchmaker.LeaveQueueRequest
+	(*LeaveQueueResponse)(nil),       // 3: matchmaker.LeaveQueueResponse
+	(*LeaveAllQueuesRequest)(nil),    // 4: matchmaker.LeaveAllQueuesRequest
+	(*LeaveAllQueuesResponse)(nil),   // 5: matchmaker.LeaveAllQueuesResponse
+	(*EndMatchRequest)(nil),          // 6: matchmaker.EndMatchRequest
+	(*EndMatchResponse)(nil),         // 7: matchmaker.EndMatchResponse
+	(*VerifyJoinTicketRequest)(nil),  // 8: matchmaker.VerifyJoinTicketRequest
+	(*VerifyJoinTicketResponse)(nil), // 9: matchmaker.VerifyJoinTicketResponse
 }
 var file_proto_matchmaker_proto_depIdxs = []int32{
 	0, // 0: matchmaker.MatchmakerService.JoinQueue:input_type -> matchmaker.JoinQueueRequest
 	2, // 1: matchmaker.MatchmakerService.LeaveQueue:input_type -> matchmaker.LeaveQueueRequest
 	4, // 2: matchmaker.MatchmakerService.LeaveAllQueues:input_type -> matchmaker.LeaveAllQueuesRequest
 	6, // 3: matchmaker.MatchmakerService.EndMatch:input_type -> matchmaker.EndMatchRequest
-	1, // 4: matchmaker.MatchmakerService.JoinQueue:output_type -> matchmaker.JoinQueueResponse
-	3, // 5: matchmaker.MatchmakerService.LeaveQueue:output_type -> matchmaker.LeaveQueueResponse
-	5, // 6: matchmaker.MatchmakerService.LeaveAllQueues:output_type -> matchmaker.LeaveAllQueuesResponse
-	7, // 7: matchmaker.MatchmakerService.EndMatch:output_type -> matchmaker.EndMatchResponse
-	4, // [4:8] is the sub-list for method output_type
-	0, // [0:4] is the sub-list for method input_type
+	8, // 4: matchmaker.MatchmakerService.VerifyJoinTicket:input_type -> matchmaker.VerifyJoinTicketRequest
+	1, // 5: matchmaker.MatchmakerService.JoinQueue:output_type -> matchmaker.JoinQueueResponse
+	3, // 6: matchmaker.MatchmakerService.LeaveQueue:output_type -> matchmaker.LeaveQueueResponse
+	5, // 7: matchmaker.MatchmakerService.LeaveAllQueues:output_type -> matchmaker.LeaveAllQueuesResponse
+	7, // 8: matchmaker.MatchmakerService.EndMatch:output_type -> matchmaker.EndMatchResponse
+	9, // 9: matchmaker.MatchmakerService.VerifyJoinTicket:output_type -> matchmaker.VerifyJoinTicketResponse
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -553,7 +660,7 @@ func file_proto_matchmaker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_matchmaker_proto_rawDesc), len(file_proto_matchmaker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
