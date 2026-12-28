@@ -229,6 +229,8 @@ func (m *MatchmakingService) tryMatch(ctx context.Context, mode, region string) 
 		return
 	}
 
+	m.trackActiveMatch(ctx, matchID)
+
 	m.publishMatchFound(ctx, matchedUserIDs, joinTickets, MatchFoundEvent{
 		MatchID:    matchID,
 		ServerAddr: fmt.Sprintf("%s:%d", handle.IP, handle.Port),
@@ -400,6 +402,7 @@ func (m *MatchmakingService) RemoveActiveGameServer(ctx context.Context, matchID
 		return fmt.Errorf("delete active game server: %w", err)
 	}
 
+	m.untrackActiveMatch(ctx, matchID)
 	m.publishMatchEnded(ctx, activeServer)
 
 	slog.InfoContext(ctx, "active game server removed", "matchID", matchID, "serverID", activeServer.ServerID)

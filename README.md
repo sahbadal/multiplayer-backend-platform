@@ -12,7 +12,7 @@ A backend for multiplayer games, written in Go: player accounts, friends and par
 
 - **Accounts:** email OTP sign-up, passkey (WebAuthn) login, Google OAuth and Meta Quest login. PASETO v4 access and refresh tokens, with rate limits on every auth route.
 - **Social:** real-time WebSocket server for presence, friends, parties, party and direct chat, and durable notifications. Sessions resume after a reconnect.
-- **Matchmaking:** per-mode, per-region queues. Solo players and whole parties are matched by skill, and the accepted skill gap widens the longer someone waits.
+- **Matchmaking:** per-mode, per-region queues. Solo players and whole parties (rated by their members' average MMR) are matched by skill, and the accepted skill gap widens the longer someone waits.
 - **Game servers:** one dedicated server per match, through Edgegap or a local provisioner for development. Each player gets a personal join ticket; the server gets its own match-scoped token.
 - **Results:** the game server submits the result, the backend checks it against the real match roster and reward caps, accepts it exactly once, and a worker writes it to Postgres through an SQS FIFO queue.
 - **Profiles:** progression, MMR, inventory, equipment and reward history.
@@ -109,7 +109,8 @@ With [Task](https://taskfile.dev) installed, `task stack`, `task smoke` and `tas
 - **Three kinds of tokens.** Players use access tokens. Internal services prove who they are with short-lived service tokens. Each game server gets an S2S token that is valid for its own match only, so a leaked token cannot end or score another match.
 - **Results are checked, not trusted.** Persistence rejects results for unknown matches, players who were not in the match and rewards above the configured caps, and accepts each match once.
 - **Fair queues.** Every waiting entry is tried as the anchor, longest wait first, so one outlier cannot block the queue. Entries are claimed with individual `ZREM`s, so two matchmaker instances never put the same player in two matches.
-- **Clean match end.** `EndMatch` publishes `match.ended`; social servers move players back to online and parties back to idle.
+- **Elo ratings.** After each match, winners gain and losers lose the same amount, based on the two teams' average MMR: beating a stronger team is worth far more than beating a weaker one.
+- **Clean match end.** `EndMatch` publishes `match.ended`; social servers move players back to online and parties back to idle. If a game server crashes and never calls `EndMatch`, a reaper ends the match after `MATCH_MAX_DURATION`.
 - **Browser-friendly WebSockets.** Browsers pass the access token as a WebSocket subprotocol instead of in the URL, so it never lands in access logs.
 
 ## Project layout

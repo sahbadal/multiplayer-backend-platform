@@ -309,7 +309,7 @@ class Seat {
         matchPanel.found(p);
         break;
       case "match.ended":
-        this.log("Match over, result saved");
+        this.log("Match over");
         this.setState("online");
         matchPanel.ended(p);
         break;
@@ -357,7 +357,7 @@ const matchPanel = {
     const duration = $(".clock", this.el)?.textContent ?? "";
     this.el.className = "match";
     this.el.innerHTML = `<h2>Match over</h2><p></p>`;
-    $("p", this.el).textContent = `Lasted ${duration}. XP and coins were saved, and both players are back online.`;
+    $("p", this.el).textContent = `Lasted ${duration}. Both players are back online.`;
   },
 };
 

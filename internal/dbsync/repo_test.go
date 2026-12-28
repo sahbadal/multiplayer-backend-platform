@@ -139,8 +139,8 @@ func TestRepository_SaveMatchResult_UpdatesPlayerProgress(t *testing.T) {
 	if playtimeMins != 15 {
 		t.Fatalf("expected playtime_mins 15, got %d", playtimeMins)
 	}
-	if casualMMR != 1025 {
-		t.Fatalf("expected casual_mmr 1025, got %f", casualMMR)
+	if casualMMR != 1000 { // single player, no opponent: Elo leaves the rating alone
+		t.Fatalf("expected casual_mmr 1000, got %f", casualMMR)
 	}
 
 	var itemQty int

@@ -144,6 +144,7 @@ func main() {
 		),
 	)
 	pb.RegisterMatchmakerServiceServer(s, grpcServerImpl)
+	stopHealth := middleware.RegisterHealth(s)
 	if cfg.DevMode {
 		reflection.Register(s)
 	}
@@ -151,6 +152,8 @@ func main() {
 	// 8. Match-loop goroutines — one per configured game mode
 	jobCtx, cancelJobs := context.WithCancel(context.Background())
 	defer cancelJobs()
+
+	go matchSvc.RunMatchReaper(jobCtx)
 
 	for _, mode := range catalog.Modes() {
 		for _, region := range catalog.Regions() {
@@ -182,6 +185,7 @@ func main() {
 
 	done := make(chan struct{})
 	go func() {
+		stopHealth()
 		s.GracefulStop()
 		close(done)
 	}()
