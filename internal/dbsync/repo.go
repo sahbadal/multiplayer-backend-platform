@@ -53,6 +53,12 @@ func (r *postgresRepository) SaveMatchResult(ctx context.Context, result *MatchR
 		return fmt.Errorf("insert processed match: %w", err)
 	}
 
+	eloPlayers, err := loadEloPlayers(ctx, tx, result)
+	if err != nil {
+		return err
+	}
+	deltas := eloDeltas(eloPlayers)
+
 	for _, p := range result.Players {
 		if _, err := tx.Exec(ctx, updatePlayerProfileQuery,
 			p.UserID,
@@ -72,7 +78,7 @@ func (r *postgresRepository) SaveMatchResult(ctx context.Context, result *MatchR
 			return fmt.Errorf("update stats for %s: %w", p.UserID, err)
 		}
 
-		mmrDelta := calculateMMRDelta(p.Winner)
+		mmrDelta := deltas[p.UserID]
 
 		switch result.Mode {
 		case "ranked":
@@ -104,11 +110,4 @@ func (r *postgresRepository) SaveMatchResult(ctx context.Context, result *MatchR
 	}
 
 	return tx.Commit(ctx)
-}
-
-func calculateMMRDelta(winner bool) float64 {
-	if winner {
-		return 25
-	}
-	return -15
 }
