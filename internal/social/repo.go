@@ -27,6 +27,7 @@ type WSRepository interface {
 	InsertPartyInvite(ctx context.Context, partyID, invitedBy, invitedUserID string) error
 	HasPendingInvite(ctx context.Context, partyID, userID string) (bool, error)
 	ConsumePartyInvite(ctx context.Context, partyID, userID string) error
+	GetAverageMMR(ctx context.Context, userIDs []string, mode string) (float64, error)
 }
 
 // postgresWSRepository — concrete implementation

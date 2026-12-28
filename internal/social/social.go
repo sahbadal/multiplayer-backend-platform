@@ -292,6 +292,15 @@ func (s *SocialHandler) HandleMatchQueueJoin(ctx context.Context, client *Client
 		targetUserIDs = members
 	}
 
+	// a party is matched by its members' average rating, not the leader's
+	if partyID != "" {
+		if avg, err := s.repo.GetAverageMMR(ctx, targetUserIDs, payload.Mode); err != nil {
+			slog.WarnContext(ctx, "party average mmr failed, using leader mmr", "partyID", partyID, "err", err)
+		} else {
+			skillRating = avg
+		}
+	}
+
 	alreadyQueued, queueSize, region, err := s.matchmaker.JoinQueue(ctx, client.UserID, payload.Mode, payload.Region, skillRating, partyID, targetUserIDs)
 	if err != nil {
 		if status.Code(err) == codes.InvalidArgument {

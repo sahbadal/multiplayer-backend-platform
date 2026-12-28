@@ -12,7 +12,7 @@ A backend for multiplayer games, written in Go: player accounts, friends and par
 
 - **Accounts:** email OTP sign-up, passkey (WebAuthn) login, Google OAuth and Meta Quest login. PASETO v4 access and refresh tokens, with rate limits on every auth route.
 - **Social:** real-time WebSocket server for presence, friends, parties, party and direct chat, and durable notifications. Sessions resume after a reconnect.
-- **Matchmaking:** per-mode, per-region queues. Solo players and whole parties are matched by skill, and the accepted skill gap widens the longer someone waits.
+- **Matchmaking:** per-mode, per-region queues. Solo players and whole parties (rated by their members' average MMR) are matched by skill, and the accepted skill gap widens the longer someone waits.
 - **Game servers:** one dedicated server per match, through Edgegap or a local provisioner for development. Each player gets a personal join ticket; the server gets its own match-scoped token.
 - **Results:** the game server submits the result, the backend checks it against the real match roster and reward caps, accepts it exactly once, and a worker writes it to Postgres through an SQS FIFO queue.
 - **Profiles:** progression, MMR, inventory, equipment and reward history.
