@@ -14,7 +14,7 @@ namespace MultiplayerBackend
     [RequireComponent(typeof(BackendClient))]
     public class MatchmakingDemo : MonoBehaviour
     {
-        public string playerName = "unity_player";
+        public string playerName = "player1";
         public string mode = "casual";
         public string region = "local";
 
