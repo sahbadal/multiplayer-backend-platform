@@ -123,6 +123,7 @@ type Config struct {
 	ServicePasetoKey       string
 	ServiceTokenTTL        time.Duration
 	ActiveGameServerTTL    time.Duration
+	MatchMaxDuration       time.Duration
 	JoinTicketTTL          time.Duration
 	MatchMaxXP             int
 	MatchMaxCoins          int
@@ -251,6 +252,7 @@ func Load() (*Config, error) {
 		ServicePasetoKey:       getEnv("SERVICE_PASETO_KEY", ""),
 		ServiceTokenTTL:        getEnvDuration("SERVICE_TOKEN_TTL", 15*time.Minute),
 		ActiveGameServerTTL:    getEnvDuration("ACTIVE_GAME_SERVER_TTL", 6*time.Hour),
+		MatchMaxDuration:       getEnvDuration("MATCH_MAX_DURATION", 30*time.Minute),
 		JoinTicketTTL:          getEnvDuration("JOIN_TICKET_TTL", 5*time.Minute),
 		MatchMaxXP:             getEnvIntStd("MATCH_MAX_XP", 5000),
 		MatchMaxCoins:          getEnvIntStd("MATCH_MAX_COINS", 2000),
@@ -292,6 +294,10 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("SERVICE_PASETO_KEY must be different from S2S_PASETO_KEY")
 	}
 
+	if cfg.MatchMaxDuration <= 0 || cfg.MatchMaxDuration >= cfg.ActiveGameServerTTL {
+		return nil, fmt.Errorf("MATCH_MAX_DURATION (%s) must be > 0 and < ACTIVE_GAME_SERVER_TTL (%s)",
+			cfg.MatchMaxDuration, cfg.ActiveGameServerTTL)
+	}
 	if cfg.S2STokenTTL < cfg.ActiveGameServerTTL {
 		return nil, fmt.Errorf("S2S_TOKEN_TTL (%s) must be >= ACTIVE_GAME_SERVER_TTL (%s)",
 			cfg.S2STokenTTL, cfg.ActiveGameServerTTL)

@@ -152,6 +152,8 @@ func main() {
 	jobCtx, cancelJobs := context.WithCancel(context.Background())
 	defer cancelJobs()
 
+	go matchSvc.RunMatchReaper(jobCtx)
+
 	for _, mode := range catalog.Modes() {
 		for _, region := range catalog.Regions() {
 			go matchSvc.RunMatchLoop(jobCtx, mode, region)

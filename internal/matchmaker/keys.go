@@ -29,3 +29,9 @@ func ChannelForMatchEvents() string {
 func KeyQueueSince(mode, region string) string {
 	return fmt.Sprintf(PrefixQueueSince, mode, region)
 }
+
+// KeyActiveMatches tracks running matches (member = matchID, score = start
+// time in unix seconds) so the reaper can find ones that never ended.
+func KeyActiveMatches() string {
+	return "match:active_matches"
+}
